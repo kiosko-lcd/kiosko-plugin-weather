@@ -1,9 +1,10 @@
 /**
- * The pictures of the sun and moon widgets in docs/ (the README and the
- * store), painted by Kiosko's own compositor with the widgets' sample places
- * (Madrid, Shanghai, Taipei, as the forecast's samples): a card per widget,
- * a 1920×462 bar, a small tile, a Kindle page in the e-ink theme, and the
- * polar night. docs/forecast.png is not painted here.
+ * The pictures of the weather in context and of the sun and moon widgets in
+ * docs/ (the README and the store), painted by Kiosko's own compositor with
+ * the widgets' samples and sample places (Madrid, Shanghai, Taipei, as the
+ * forecast's): a card per widget, a 1920×462 bar, a small tile, a Kindle page
+ * in the e-ink theme, and the polar night. docs/forecast.png is not painted
+ * here.
  *
  * Each picture is painted in its place's time zone (the widgets say times in
  * the computer's), so the script runs itself once per zone:
@@ -28,6 +29,14 @@ const shots: Shot[] = [
   { file: 'sun-kindle.png', type: 'weather/sun', w: 600, h: 800, locale: 'en', theme: 'ink', tz: 'Europe/Madrid', at: '2026-12-07T11:20:00' },
   { file: 'sun-zh.png', type: 'weather/sun', w: 480, h: 300, locale: 'zh-Hans', theme: 'midnight', tz: 'Asia/Shanghai', at: '2026-12-07T14:30:00' },
   { file: 'sun-polar-night.png', type: 'weather/sun', w: 480, h: 300, locale: 'en', theme: 'midnight', tz: 'Europe/Oslo', at: '2026-12-07T12:00:00', options: { latitude: 69.65, longitude: 18.96, placeName: 'Tromsø' } },
+  // The weather in context, with its sample: a mild morning, 3° above normal, a shower in half an hour.
+  { file: 'today.png', type: 'weather/today', w: 320, h: 240, locale: 'en', theme: 'midnight', tz: 'Europe/Madrid', at: '2026-12-07T11:20:00', options: {} },
+  { file: 'today-bar.png', type: 'weather/today', w: 1920, h: 462, locale: 'es', theme: 'midnight', tz: 'Europe/Madrid', at: '2026-12-07T11:20:00', options: {} },
+  { file: 'today-kindle.png', type: 'weather/today', w: 600, h: 800, locale: 'de', theme: 'ink', tz: 'Europe/Madrid', at: '2026-12-07T11:20:00', options: {} },
+  { file: 'today-small.png', type: 'weather/today', w: 160, h: 90, locale: 'zh-Hant', theme: 'midnight', tz: 'Asia/Taipei', at: '2026-12-07T11:20:00', options: {} },
+  { file: 'rain.png', type: 'weather/rain', w: 320, h: 200, locale: 'en', theme: 'midnight', tz: 'Europe/Madrid', at: '2026-12-07T11:20:00', options: {} },
+  { file: 'rain-bar.png', type: 'weather/rain', w: 1920, h: 462, locale: 'de', theme: 'midnight', tz: 'Europe/Madrid', at: '2026-12-07T11:20:00', options: {} },
+  { file: 'rain-small.png', type: 'weather/rain', w: 160, h: 90, locale: 'zh-Hans', theme: 'midnight', tz: 'Asia/Shanghai', at: '2026-12-07T11:20:00', options: {} },
   // A waxing gibbous moon a few days before the full moon.
   { file: 'moon.png', type: 'weather/moon', w: 320, h: 240, locale: 'en', theme: 'midnight', tz: 'Europe/Madrid', at: '2026-12-20T19:30:00' },
   { file: 'moon-bar.png', type: 'weather/moon', w: 1920, h: 462, locale: 'de', theme: 'midnight', tz: 'Europe/Madrid', at: '2026-12-20T19:30:00' },
