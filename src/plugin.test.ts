@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import plugin from './index.ts';
+import { AGENT, VERSION } from './version.ts';
 
 const json = (file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
 
@@ -10,13 +11,15 @@ test('one version everywhere: package.json, the manifest and the plugin', () => 
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.equal(plugin.version, pkg.version);
   assert.equal(json('kiosko-manifest.json').version, pkg.version);
+  assert.equal(VERSION, pkg.version);
+  assert.equal(AGENT, `kiosko-plugin-weather/${pkg.version}`);
   assert.equal(pkg.kiosko.id, plugin.id);
   assert.equal(pkg.kiosko.sdk, plugin.sdk);
   assert.deepEqual(pkg.kiosko.languages, plugin.languages);
 });
 
-test('the sun and the moon are worked out here: no network of their own, no source', () => {
-  assert.deepEqual(plugin.permissions, { network: ['api.open-meteo.com'] });
+test('the sun and the moon are worked out here: no network of their own, no source; the context reads its own source', () => {
+  assert.deepEqual(plugin.permissions, { network: ['api.open-meteo.com', 'archive-api.open-meteo.com'] });
   for (const id of ['sun', 'moon']) {
     const w = plugin.widgets?.find((x) => x.id === id);
     assert.ok(w, id);
@@ -24,6 +27,12 @@ test('the sun and the moon are worked out here: no network of their own, no sour
     assert.equal(w.sources, undefined, id);
     assert.equal(w.fetch, undefined, id);
   }
+  for (const id of ['today', 'rain']) {
+    const w = plugin.widgets?.find((x) => x.id === id);
+    assert.ok(w?.demo, id);
+    assert.deepEqual(w.sources, ['weather/context'], id);
+  }
+  assert.deepEqual((plugin.sources ?? []).map((s) => s.id), ['current', 'context']);
 });
 
 test('every text the person sees is in the five languages', () => {

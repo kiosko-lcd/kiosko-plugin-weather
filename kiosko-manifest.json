@@ -11,11 +11,11 @@
   },
   "version": "0.3.0",
   "description": {
-    "en": "Weather from Open-Meteo, shared with every widget, and a forecast card; the sun and the moon, worked out on this computer.",
-    "es": "El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión; el sol y la luna, calculados en este equipo.",
-    "de": "Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte; Sonne und Mond, auf diesem Rechner berechnet.",
-    "zh-Hant": "來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片；太陽和月亮則在本機計算。",
-    "zh-Hans": "来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片；太阳和月亮则在本机计算。"
+    "en": "Weather from Open-Meteo, shared with every widget, and a forecast card; today in context (normal for the date? what to wear, rain in the next two hours, UV); the sun and the moon, worked out on this computer.",
+    "es": "El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión; hoy en contexto (¿normal para la fecha?, qué ponerse, lluvia en las próximas dos horas, UV); el sol y la luna, calculados en este equipo.",
+    "de": "Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte; heute im Zusammenhang (normal für das Datum? was anziehen, Regen in den nächsten zwei Stunden, UV); Sonne und Mond, auf diesem Rechner berechnet.",
+    "zh-Hant": "來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片；今日參考（與常年同期相比、穿什麼、未來兩小時降雨、紫外線）；太陽和月亮則在本機計算。",
+    "zh-Hans": "来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片；今日参考（与常年同期相比、穿什么、未来两小时降雨、紫外线）；太阳和月亮则在本机计算。"
   },
   "author": "Kiosko",
   "license": "MIT",
@@ -43,6 +43,16 @@
     "tiempo",
     "forecast",
     "moon",
+    "normal",
+    "climate",
+    "what to wear",
+    "uv index",
+    "qué ponerse",
+    "rain",
+    "nowcast",
+    "umbrella",
+    "lluvia",
+    "paraguas",
     "sun",
     "sunrise",
     "sunset",
@@ -59,7 +69,8 @@
   ],
   "permissions": {
     "network": [
-      "api.open-meteo.com"
+      "api.open-meteo.com",
+      "archive-api.open-meteo.com"
     ]
   },
   "riskyOptions": [],
@@ -236,6 +247,179 @@
         }
       },
       "screenshot": "docs/forecast.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "weather/today",
+      "name": {
+        "en": "Today in context",
+        "es": "Hoy en contexto",
+        "de": "Heute im Zusammenhang",
+        "zh-Hans": "今日参考",
+        "zh-Hant": "今日參考"
+      },
+      "description": {
+        "en": "Is today normal for the date? The high against 30 years of the place’s weather, what to wear for the next twelve hours, and the UV index when it matters. From Open-Meteo.",
+        "es": "¿Es normal para la fecha? La máxima frente a 30 años del tiempo del lugar, qué ponerse para las próximas doce horas y el índice UV cuando importa. De Open-Meteo.",
+        "de": "Ist heute normal für das Datum? Die Höchsttemperatur im Vergleich zu 30 Jahren Wetter am Ort, was man die nächsten zwölf Stunden anzieht, und der UV-Index, wenn er zählt. Von Open-Meteo.",
+        "zh-Hans": "今天正常吗？将最高气温与当地 30 年的天气相比，给出未来十二小时的穿衣建议，并在需要时显示紫外线指数。来自 Open-Meteo。",
+        "zh-Hant": "今天正常嗎？將最高氣溫與當地 30 年的天氣相比，給出未來十二小時的穿衣建議，並在需要時顯示紫外線指數。來自 Open-Meteo。"
+      },
+      "icon": "thermometer",
+      "category": "info",
+      "tags": [
+        "weather",
+        "normal",
+        "climate",
+        "what to wear",
+        "uv index",
+        "tiempo",
+        "qué ponerse"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 70
+        },
+        "preferred": {
+          "w": 320,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "weather/context"
+      ],
+      "options": {
+        "default": {
+          "showWear": true,
+          "showUv": true
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showWear": {
+            "title": "What to wear",
+            "description": "For the next twelve hours, by how cold it will feel.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "What to wear",
+                "es": "Qué ponerse",
+                "de": "Was anziehen",
+                "zh-Hans": "穿什么",
+                "zh-Hant": "穿什麼"
+              },
+              "help": {
+                "en": "For the next twelve hours, by how cold it will feel.",
+                "es": "Para las próximas doce horas, según la sensación térmica.",
+                "de": "Für die nächsten zwölf Stunden, nach der gefühlten Temperatur.",
+                "zh-Hans": "根据未来十二小时的体感温度。",
+                "zh-Hant": "依未來十二小時的體感溫度。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showUv": {
+            "title": "UV index",
+            "description": "Only when it reaches 3 today, when protection starts to matter.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "UV index",
+                "es": "Índice UV",
+                "de": "UV-Index",
+                "zh-Hans": "紫外线指数",
+                "zh-Hant": "紫外線指數"
+              },
+              "help": {
+                "en": "Only when it reaches 3 today, when protection starts to matter.",
+                "es": "Solo si hoy llega a 3, cuando empieza a hacer falta protegerse.",
+                "de": "Nur wenn er heute 3 erreicht, ab da braucht es Schutz.",
+                "zh-Hans": "仅在今天达到 3 时显示，此时开始需要防护。",
+                "zh-Hant": "僅在今天達到 3 時顯示，此時開始需要防護。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/today.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "weather/rain",
+      "name": {
+        "en": "Rain in the next two hours",
+        "es": "Lluvia en las próximas dos horas",
+        "de": "Regen in den nächsten zwei Stunden",
+        "zh-Hans": "未来两小时降雨",
+        "zh-Hant": "未來兩小時降雨"
+      },
+      "description": {
+        "en": "Whether it will rain in the next two hours, from when and until when, and how hard, quarter by quarter. Quiet when it will not. From Open-Meteo.",
+        "es": "Si va a llover en las próximas dos horas, desde cuándo y hasta cuándo, y cuánto, cuarto de hora a cuarto de hora. Callado si no va a llover. De Open-Meteo.",
+        "de": "Ob es in den nächsten zwei Stunden regnet, ab wann und bis wann, und wie stark, Viertelstunde für Viertelstunde. Still, wenn nicht. Von Open-Meteo.",
+        "zh-Hans": "未来两小时是否下雨、何时开始和结束、雨势大小，每 15 分钟一格。不下雨时保持安静。来自 Open-Meteo。",
+        "zh-Hant": "未來兩小時是否下雨、何時開始和結束、雨勢大小，每 15 分鐘一格。不下雨時保持安靜。來自 Open-Meteo。"
+      },
+      "icon": "umbrella",
+      "category": "info",
+      "tags": [
+        "rain",
+        "nowcast",
+        "umbrella",
+        "lluvia",
+        "paraguas"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 60
+        },
+        "preferred": {
+          "w": 320,
+          "h": 200
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "weather/context"
+      ],
+      "options": {
+        "default": {
+          "hideWhenDry": false
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "hideWhenDry": {
+            "title": "Only when it will rain",
+            "description": "Hidden while the next two hours are dry: the tile goes to the other widgets.",
+            "default": false,
+            "x-ui": {
+              "label": {
+                "en": "Only when it will rain",
+                "es": "Solo si va a llover",
+                "de": "Nur wenn es regnet",
+                "zh-Hans": "仅在将要下雨时显示",
+                "zh-Hant": "僅在將要下雨時顯示"
+              },
+              "help": {
+                "en": "Hidden while the next two hours are dry: the tile goes to the other widgets.",
+                "es": "Oculto mientras las próximas dos horas estén secas: la tesela pasa a los demás widgets.",
+                "de": "Ausgeblendet, solange die nächsten zwei Stunden trocken sind: die Kachel gehört dann den anderen Widgets.",
+                "zh-Hans": "未来两小时无雨时隐藏，格子留给其他小组件。",
+                "zh-Hant": "未來兩小時無雨時隱藏，格子留給其他小工具。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/rain.png",
       "animated": false,
       "urgent": false
     },
@@ -715,6 +899,141 @@
           }
         }
       }
+    },
+    {
+      "type": "weather/context",
+      "name": {
+        "en": "Weather in context",
+        "es": "El tiempo en contexto",
+        "de": "Wetter im Zusammenhang",
+        "zh-Hans": "天气参考",
+        "zh-Hant": "天氣參考"
+      },
+      "description": {
+        "en": "Today against the normal for the date (30 years of the place’s weather, asked once), the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key).",
+        "es": "Hoy frente a lo normal para la fecha (30 años del tiempo del lugar, pedidos una sola vez), las próximas 24 horas para saber qué ponerse y el índice UV, y la lluvia de las próximas dos horas por cuartos de hora, de Open-Meteo (sin clave).",
+        "de": "Heute im Vergleich zum Üblichen für das Datum (30 Jahre Wetter des Ortes, einmal abgefragt), die nächsten 24 Stunden für die Kleidung und den UV-Index, und der Regen der nächsten zwei Stunden in Viertelstunden, von Open-Meteo (kein Schlüssel).",
+        "zh-Hans": "今天与常年同期相比（该地 30 年的天气，只请求一次）、未来 24 小时的穿衣建议和紫外线指数，以及未来两小时每 15 分钟的降雨，来自 Open-Meteo（无需密钥）。",
+        "zh-Hant": "今天與常年同期相比（該地 30 年的天氣，只請求一次）、未來 24 小時的穿衣建議和紫外線指數，以及未來兩小時每 15 分鐘的降雨，來自 Open-Meteo（不需金鑰）。"
+      },
+      "polled": true,
+      "intervalMs": 900000,
+      "options": {
+        "default": {
+          "units": "metric",
+          "latitude": 0,
+          "longitude": 0,
+          "placeName": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "units": {
+            "title": "Units",
+            "default": "metric",
+            "x-ui": {
+              "label": {
+                "en": "Units",
+                "es": "Unidades",
+                "de": "Einheiten",
+                "zh-Hans": "单位",
+                "zh-Hant": "單位"
+              },
+              "labels": {
+                "metric": {
+                  "en": "Metric (°C)",
+                  "es": "Métricas (°C)",
+                  "de": "Metrisch (°C)",
+                  "zh-Hans": "公制（°C）",
+                  "zh-Hant": "公制（°C）"
+                },
+                "imperial": {
+                  "en": "Imperial (°F)",
+                  "es": "Imperiales (°F)",
+                  "de": "Imperial (°F)",
+                  "zh-Hans": "英制（°F）",
+                  "zh-Hant": "英制（°F）"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "metric",
+              "imperial"
+            ]
+          },
+          "latitude": {
+            "title": "Latitude",
+            "description": "Leave latitude and longitude at 0 to use the place in Settings.",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Latitude",
+                "es": "Latitud",
+                "de": "Breitengrad",
+                "zh-Hant": "緯度",
+                "zh-Hans": "纬度"
+              },
+              "help": {
+                "en": "Leave latitude and longitude at 0 to use the place in Settings.",
+                "es": "Con latitud y longitud a 0 se usa el lugar de los ajustes.",
+                "de": "Breiten- und Längengrad auf 0 lassen, um den Ort aus den Einstellungen zu verwenden.",
+                "zh-Hant": "緯度和經度保持 0 即使用設定中的地點。",
+                "zh-Hans": "纬度和经度保持为 0 时使用设置中的地点。"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "title": "Longitude",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Longitude",
+                "es": "Longitud",
+                "de": "Längengrad",
+                "zh-Hant": "經度",
+                "zh-Hans": "经度"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "placeName": {
+            "title": "Place name",
+            "description": "Empty: the one in Settings.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Place name",
+                "es": "Nombre del lugar",
+                "de": "Ortsname",
+                "zh-Hant": "地點名稱",
+                "zh-Hans": "地点名称"
+              },
+              "help": {
+                "en": "Empty: the one in Settings.",
+                "es": "Vacío: el de los ajustes.",
+                "de": "Leer: der aus den Einstellungen.",
+                "zh-Hant": "留空：使用設定中的地點。",
+                "zh-Hans": "留空：使用设置中的地点。"
+              },
+              "advanced": true,
+              "placeholder": "Madrid"
+            },
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "interludes": [],
@@ -724,7 +1043,14 @@
     "docs": "https://github.com/kiosko-lcd/kiosko-plugin-weather#readme"
   },
   "resources": {
-    "memoryMb": 10,
-    "cpu": "low"
+    "memoryMb": 20,
+    "cpu": "low",
+    "note": {
+      "en": "Once per place, reading 30 years of its weather for the normals holds a few MB more for a moment.",
+      "es": "Una vez por lugar, leer 30 años de su tiempo para lo normal ocupa unos MB más durante un momento.",
+      "de": "Einmal pro Ort braucht das Lesen von 30 Jahren Wetter für die Normalwerte kurz ein paar MB mehr.",
+      "zh-Hans": "每个地点只需一次：读取 30 年的天气以计算常年值时，会短暂多占用几 MB。",
+      "zh-Hant": "每個地點只需一次：讀取 30 年的天氣以計算常年值時，會短暫多占用幾 MB。"
+    }
   }
 }
