@@ -26,7 +26,8 @@ const CITIES = {
   taipei: { place: { en: 'Taipei', es: 'Taipéi', de: 'Taipeh', 'zh-Hant': '臺北', 'zh-Hans': '台北' }, latitude: 25.03, longitude: 121.56, warmer: 7 },
 } as const;
 
-function cityFor(locale: string) {
+/** The sample city for a language, its name in that language. */
+export function cityFor(locale: string) {
   const id = localize({ en: 'madrid', es: 'madrid', de: 'madrid', 'zh-Hant': 'taipei', 'zh-Hans': 'shanghai' }, locale) as keyof typeof CITIES;
   return CITIES[id] ?? CITIES.madrid;
 }

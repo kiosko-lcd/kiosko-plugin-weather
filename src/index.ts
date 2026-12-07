@@ -1,7 +1,8 @@
 /**
  * The weather: one shared source (Open-Meteo, no API key) that any widget can
  * ask for as `weather/current` (the cats' window, the news corner…), and a
- * forecast card that adapts to its tile.
+ * forecast card that adapts to its tile. The sun and the moon (`sun.ts`,
+ * `moon.ts`) need no source: they are worked out here, from the place.
  *
  * The source keeps its last good reading on disk: an outage of the network
  * shouldn't blank the panel, and a restart shouldn't wait for the first read.
@@ -12,8 +13,10 @@ import { fetchWeather, loadWeather, saveWeather, type Weather } from '@loksly/we
 import { definePlugin, defineSource, defineWidget, locationOptions, placeOf, PluginError, t, type Box } from '@kiosko/sdk';
 import { demoWeather } from './demo.ts';
 import { drawDays, drawHourly, drawMoon, drawNow, drawTiny, rule, type Painter } from './draw.ts';
+import { moon } from './moon.ts';
+import { sun } from './sun.ts';
 
-export { demoWeather };
+export { demoWeather, moon, sun };
 
 export const current = defineSource({
   id: 'current',
@@ -196,14 +199,19 @@ export function hoursToShow(w: Pick<Weather, 'hours'>, ahead: number, step: numb
 export default definePlugin({
   id: 'weather',
   name: { en: 'Weather', es: 'El tiempo', de: 'Wetter', 'zh-Hant': '天氣', 'zh-Hans': '天气' },
-  version: '0.2.3',
+  version: '0.3.0',
   languages: ['en', 'es', 'de', 'zh-Hant', 'zh-Hans'],
   sdk: '^0.2.0',
   permissions: { network: ['api.open-meteo.com'] },
-  description: { en: 'Weather from Open-Meteo, shared with every widget, and a forecast card.', es: 'El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión.', de: 'Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte.', 'zh-Hant': '來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片。', 'zh-Hans': '来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片。' },
+  resources: {
+    // Measured: 6 MB with the samples, the three widgets together, painting under 1 % of a core (kiosko plugins check --resources).
+    memoryMb: 10,
+    cpu: 'low',
+  },
+  description: { en: 'Weather from Open-Meteo, shared with every widget, and a forecast card; the sun and the moon, worked out on this computer.', es: 'El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión; el sol y la luna, calculados en este equipo.', de: 'Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte; Sonne und Mond, auf diesem Rechner berechnet.', 'zh-Hant': '來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片；太陽和月亮則在本機計算。', 'zh-Hans': '来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片；太阳和月亮则在本机计算。' },
   author: 'Kiosko',
   license: 'MIT',
   icon: 'cloud-sun',
   sources: [current],
-  widgets: [forecast],
+  widgets: [forecast, sun, moon],
 });

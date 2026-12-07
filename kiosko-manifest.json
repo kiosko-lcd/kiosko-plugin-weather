@@ -9,13 +9,13 @@
     "zh-Hant": "天氣",
     "zh-Hans": "天气"
   },
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": {
-    "en": "Weather from Open-Meteo, shared with every widget, and a forecast card.",
-    "es": "El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión.",
-    "de": "Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte.",
-    "zh-Hant": "來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片。",
-    "zh-Hans": "来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片。"
+    "en": "Weather from Open-Meteo, shared with every widget, and a forecast card; the sun and the moon, worked out on this computer.",
+    "es": "El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión; el sol y la luna, calculados en este equipo.",
+    "de": "Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte; Sonne und Mond, auf diesem Rechner berechnet.",
+    "zh-Hant": "來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片；太陽和月亮則在本機計算。",
+    "zh-Hans": "来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片；太阳和月亮则在本机计算。"
   },
   "author": "Kiosko",
   "license": "MIT",
@@ -42,7 +42,20 @@
     "weather",
     "tiempo",
     "forecast",
-    "moon"
+    "moon",
+    "sun",
+    "sunrise",
+    "sunset",
+    "golden hour",
+    "daylight",
+    "solstice",
+    "sol",
+    "amanecer",
+    "moon phase",
+    "moonrise",
+    "full moon",
+    "luna",
+    "fase lunar"
   ],
   "permissions": {
     "network": [
@@ -225,6 +238,346 @@
       "screenshot": "docs/forecast.png",
       "animated": false,
       "urgent": false
+    },
+    {
+      "type": "weather/sun",
+      "name": {
+        "en": "Sun",
+        "es": "Sol",
+        "de": "Sonne",
+        "zh-Hans": "太阳",
+        "zh-Hant": "太陽"
+      },
+      "description": {
+        "en": "The sun’s day at your place: its arc from midnight to midnight with the golden hours and where it is now, sunrise and sunset big, how long until the next one, and the length of the day against yesterday and the last solstice. Worked out on this computer, no internet.",
+        "es": "El día del sol en tu lugar: su arco de medianoche a medianoche con las horas doradas y dónde está ahora, la salida y la puesta en grande, cuánto falta para la próxima, y la duración del día frente a ayer y al último solsticio. Calculado en este equipo, sin internet.",
+        "de": "Der Tag der Sonne an deinem Ort: ihr Bogen von Mitternacht zu Mitternacht mit den goldenen Stunden und wo sie gerade steht, Auf- und Untergang groß, wie lange bis zum nächsten, und die Tageslänge im Vergleich zu gestern und zur letzten Sonnenwende. Auf diesem Rechner berechnet, ohne Internet.",
+        "zh-Hans": "你所在地的太阳：从午夜到午夜的太阳弧线，标出黄金时刻和此刻位置；大字显示日出和日落、距离下一次的时间，以及与昨天和上一个至日相比的白昼长度。在本机计算，无需联网。",
+        "zh-Hant": "你所在地的太陽：從午夜到午夜的太陽弧線，標出黃金時刻和此刻位置；大字顯示日出和日落、距離下一次的時間，以及與昨天和上一個至日相比的白晝長度。在本機計算，無需連網。"
+      },
+      "icon": "sunrise",
+      "category": "info",
+      "tags": [
+        "sun",
+        "sunrise",
+        "sunset",
+        "golden hour",
+        "daylight",
+        "solstice",
+        "sol",
+        "amanecer"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 70
+        },
+        "preferred": {
+          "w": 320,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [],
+      "options": {
+        "default": {
+          "showGolden": true,
+          "showDaylight": true,
+          "latitude": 0,
+          "longitude": 0,
+          "placeName": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showGolden": {
+            "title": "Golden hours",
+            "description": "The sun low and warm, from 6° above the horizon to 4° below: on the arc in amber, and the next one in a line.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Golden hours",
+                "es": "Horas doradas",
+                "de": "Goldene Stunden",
+                "zh-Hans": "黄金时刻",
+                "zh-Hant": "黃金時刻"
+              },
+              "help": {
+                "en": "The sun low and warm, from 6° above the horizon to 4° below: on the arc in amber, and the next one in a line.",
+                "es": "El sol bajo y cálido, de 6° sobre el horizonte a 4° por debajo: en el arco en ámbar, y la próxima en una línea.",
+                "de": "Die Sonne tief und warm, von 6° über bis 4° unter dem Horizont: auf dem Bogen in Bernstein, die nächste in einer Zeile.",
+                "zh-Hans": "太阳低垂、光线温暖的时段（地平线以上 6° 到以下 4°）：在弧线上以琥珀色标出，并在一行中显示下一次。",
+                "zh-Hant": "太陽低垂、光線溫暖的時段（地平線以上 6° 到以下 4°）：在弧線上以琥珀色標出，並在一行中顯示下一次。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showDaylight": {
+            "title": "Length of the day",
+            "description": "How long the sun is up, and the light gained or lost since yesterday and since the last solstice.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Length of the day",
+                "es": "Duración del día",
+                "de": "Tageslänge",
+                "zh-Hans": "白昼长度",
+                "zh-Hant": "白晝長度"
+              },
+              "help": {
+                "en": "How long the sun is up, and the light gained or lost since yesterday and since the last solstice.",
+                "es": "Cuánto está el sol arriba, y la luz ganada o perdida desde ayer y desde el último solsticio.",
+                "de": "Wie lange die Sonne oben ist, und das Licht, das seit gestern und seit der letzten Sonnenwende hinzugekommen oder verloren gegangen ist.",
+                "zh-Hans": "太阳在天上的时长，以及与昨天和上一个至日相比增加或减少的日照。",
+                "zh-Hant": "太陽在天上的時長，以及與昨天和上一個至日相比增加或減少的日照。"
+              }
+            },
+            "type": "boolean"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "description": "Leave latitude and longitude at 0 to use the place in Settings.",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Latitude",
+                "es": "Latitud",
+                "de": "Breitengrad",
+                "zh-Hant": "緯度",
+                "zh-Hans": "纬度"
+              },
+              "help": {
+                "en": "Leave latitude and longitude at 0 to use the place in Settings.",
+                "es": "Con latitud y longitud a 0 se usa el lugar de los ajustes.",
+                "de": "Breiten- und Längengrad auf 0 lassen, um den Ort aus den Einstellungen zu verwenden.",
+                "zh-Hant": "緯度和經度保持 0 即使用設定中的地點。",
+                "zh-Hans": "纬度和经度保持为 0 时使用设置中的地点。"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "title": "Longitude",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Longitude",
+                "es": "Longitud",
+                "de": "Längengrad",
+                "zh-Hant": "經度",
+                "zh-Hans": "经度"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "placeName": {
+            "title": "Place name",
+            "description": "Empty: the one in Settings.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Place name",
+                "es": "Nombre del lugar",
+                "de": "Ortsname",
+                "zh-Hant": "地點名稱",
+                "zh-Hans": "地点名称"
+              },
+              "help": {
+                "en": "Empty: the one in Settings.",
+                "es": "Vacío: el de los ajustes.",
+                "de": "Leer: der aus den Einstellungen.",
+                "zh-Hant": "留空：使用設定中的地點。",
+                "zh-Hans": "留空：使用设置中的地点。"
+              },
+              "advanced": true,
+              "placeholder": "Madrid"
+            },
+            "type": "string"
+          }
+        }
+      },
+      "screenshot": "docs/sun.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "weather/moon",
+      "name": {
+        "en": "Moon",
+        "es": "Luna",
+        "de": "Mond",
+        "zh-Hans": "月亮",
+        "zh-Hant": "月亮"
+      },
+      "description": {
+        "en": "The moon at your place: its phase as it looks, how much is lit, when it next rises and sets, and the dates of the next new, first quarter, full and last quarter. Worked out on this computer, no internet.",
+        "es": "La luna en tu lugar: su fase tal como se ve, cuánto está iluminada, cuándo sale y se pone, y las fechas de la próxima luna nueva, cuarto creciente, luna llena y cuarto menguante. Calculado en este equipo, sin internet.",
+        "de": "Der Mond an deinem Ort: seine Phase, wie sie aussieht, wie viel beleuchtet ist, wann er als Nächstes auf- und untergeht, und die Daten von Neumond, erstem Viertel, Vollmond und letztem Viertel. Auf diesem Rechner berechnet, ohne Internet.",
+        "zh-Hans": "你所在地的月亮：所见的月相、照亮比例、下一次月出和月落时间，以及接下来新月、上弦月、满月和下弦月的日期。在本机计算，无需联网。",
+        "zh-Hant": "你所在地的月亮：所見的月相、照亮比例、下一次月出和月落時間，以及接下來新月、上弦月、滿月和下弦月的日期。在本機計算，無需連網。"
+      },
+      "icon": "moon",
+      "category": "info",
+      "tags": [
+        "moon",
+        "moon phase",
+        "moonrise",
+        "full moon",
+        "luna",
+        "fase lunar"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 70
+        },
+        "preferred": {
+          "w": 320,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [],
+      "options": {
+        "default": {
+          "showRiseSet": true,
+          "showPhases": true,
+          "latitude": 0,
+          "longitude": 0,
+          "placeName": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showRiseSet": {
+            "title": "Moonrise and moonset",
+            "description": "The next of each, at your place.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Moonrise and moonset",
+                "es": "Salida y puesta de la luna",
+                "de": "Mondaufgang und -untergang",
+                "zh-Hans": "月出和月落",
+                "zh-Hant": "月出和月落"
+              },
+              "help": {
+                "en": "The next of each, at your place.",
+                "es": "La próxima de cada una, en tu lugar.",
+                "de": "Jeweils der nächste, an deinem Ort.",
+                "zh-Hans": "你所在地的下一次月出和月落。",
+                "zh-Hant": "你所在地的下一次月出和月落。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showPhases": {
+            "title": "Next phases",
+            "description": "New moon, first quarter, full moon and last quarter, with their dates.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Next phases",
+                "es": "Próximas fases",
+                "de": "Nächste Phasen",
+                "zh-Hans": "接下来的月相",
+                "zh-Hant": "接下來的月相"
+              },
+              "help": {
+                "en": "New moon, first quarter, full moon and last quarter, with their dates.",
+                "es": "Luna nueva, cuarto creciente, luna llena y cuarto menguante, con sus fechas.",
+                "de": "Neumond, erstes Viertel, Vollmond und letztes Viertel, mit ihren Daten.",
+                "zh-Hans": "新月、上弦月、满月和下弦月及其日期。",
+                "zh-Hant": "新月、上弦月、滿月和下弦月及其日期。"
+              }
+            },
+            "type": "boolean"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "description": "Leave latitude and longitude at 0 to use the place in Settings.",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Latitude",
+                "es": "Latitud",
+                "de": "Breitengrad",
+                "zh-Hant": "緯度",
+                "zh-Hans": "纬度"
+              },
+              "help": {
+                "en": "Leave latitude and longitude at 0 to use the place in Settings.",
+                "es": "Con latitud y longitud a 0 se usa el lugar de los ajustes.",
+                "de": "Breiten- und Längengrad auf 0 lassen, um den Ort aus den Einstellungen zu verwenden.",
+                "zh-Hant": "緯度和經度保持 0 即使用設定中的地點。",
+                "zh-Hans": "纬度和经度保持为 0 时使用设置中的地点。"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "title": "Longitude",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Longitude",
+                "es": "Longitud",
+                "de": "Längengrad",
+                "zh-Hant": "經度",
+                "zh-Hans": "经度"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "placeName": {
+            "title": "Place name",
+            "description": "Empty: the one in Settings.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Place name",
+                "es": "Nombre del lugar",
+                "de": "Ortsname",
+                "zh-Hant": "地點名稱",
+                "zh-Hans": "地点名称"
+              },
+              "help": {
+                "en": "Empty: the one in Settings.",
+                "es": "Vacío: el de los ajustes.",
+                "de": "Leer: der aus den Einstellungen.",
+                "zh-Hant": "留空：使用設定中的地點。",
+                "zh-Hans": "留空：使用设置中的地点。"
+              },
+              "advanced": true,
+              "placeholder": "Madrid"
+            },
+            "type": "string"
+          }
+        }
+      },
+      "screenshot": "docs/moon.png",
+      "animated": false,
+      "urgent": false
     }
   ],
   "sources": [
@@ -369,5 +722,9 @@
   "support": {
     "issues": "https://github.com/kiosko-lcd/kiosko-plugin-weather/issues",
     "docs": "https://github.com/kiosko-lcd/kiosko-plugin-weather#readme"
+  },
+  "resources": {
+    "memoryMb": 10,
+    "cpu": "low"
   }
 }
