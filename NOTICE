@@ -1,0 +1,27 @@
+kiosko-plugin-weather
+Copyright (c) 2026 Loksly. MIT licence (see LICENSE).
+
+Open-Meteo
+  The forecast (weather/current) comes from https://api.open-meteo.com, no
+  key. Weather data by Open-Meteo.com, under Creative Commons Attribution
+  4.0 (https://open-meteo.com/en/license). Kiosko and this plugin are not
+  affiliated with Open-Meteo.
+
+The sun and the moon (weather/sun, weather/moon)
+  Worked out on the computer, with no network, in src/astro.ts:
+  - the sun: NOAA's solar calculator equations
+    (https://gml.noaa.gov/grad/solcalc/calcdetails.html), after Jean Meeus,
+    "Astronomical Algorithms" (Willmann-Bell, 2nd ed. 1998);
+  - the moon: the low-precision formulas of the Astronomical Almanac
+    (section D), and its rise and set at +0.125° of geocentric altitude as
+    in Meeus, chapter 15.
+  The same equations, written by the same author under the same licence,
+  are in kiosko-plugin-world.
+
+Recorded answers
+  src/fixtures/usno-*.json are answers of the US Naval Observatory's
+  Astronomical Applications API (https://aa.usno.navy.mil/data/api),
+  recorded on 7 December 2026 to test the sun and the moon against them:
+  rise and set for Madrid, Shanghai, Sydney and Tromsø, the moon's phases
+  and the 2026 solstices. Works of the US federal government: public
+  domain. Only those public places are in them.
