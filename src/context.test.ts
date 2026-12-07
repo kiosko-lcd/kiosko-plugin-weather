@@ -1,0 +1,215 @@
+// The weather in context, with Open-Meteo's real answers recorded on 7 December
+// 2026 at 22:46 UTC (src/fixtures/open-meteo-*): Madrid dry on a mild night,
+// Shanghai in the rain, Taipei unusually warm; and 30 years of daily highs and
+// lows of Madrid and Taipei from its historical archive.
+process.env.TZ = 'Europe/Madrid';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { HttpError, type HttpClient } from '@kiosko/sdk';
+import { archiveUrl, dayAt, dayFor, forecastUrl, normalOn, normalsOf, parseForecast, rainOutlook, roundPlace, uvBand, uvToday, verdictOf, wearFor, type ArchiveAnswer, type ContextData, type ForecastAnswer, type Hour, type Quarter } from './context.ts';
+import { ARCHIVE_RETRY_MS, context, http, resetArchiveRest } from './context-source.ts';
+
+const fx = (n: string) => new URL(`fixtures/${n}`, import.meta.url);
+const forecast = (city: string): ForecastAnswer => JSON.parse(readFileSync(fx(`open-meteo-forecast-${city}-2026-12-07.json`), 'utf8'));
+const archive = (city: string): ArchiveAnswer => JSON.parse(gunzipSync(readFileSync(fx(`open-meteo-archive-${city}-1991-2020.json.gz`))).toString());
+/** When the answers were recorded: five minutes into the quarter under way. */
+const recorded = Date.parse('2026-12-07T22:50:00Z');
+const HOUR = 3_600_000;
+const Q = 15 * 60_000;
+
+test('the addresses ask Open-Meteo for what is used and nothing about the person', () => {
+  const f = new URL(forecastUrl(40.4, -3.7));
+  assert.equal(f.host, 'api.open-meteo.com');
+  assert.equal(f.searchParams.get('minutely_15'), 'precipitation,snowfall');
+  assert.equal(f.searchParams.get('forecast_hours'), '24');
+  assert.equal(f.searchParams.get('latitude'), '40.4');
+  const a = new URL(archiveUrl(40.4, -3.7));
+  assert.equal(a.host, 'archive-api.open-meteo.com');
+  assert.equal(a.searchParams.get('start_date'), '1991-01-01');
+  assert.equal(a.searchParams.get('end_date'), '2020-12-31');
+  // A tenth of a degree: a few hundred metres do not ask the archive again.
+  assert.deepEqual(roundPlace(40.4168, -3.7038), { latitude: 40.4, longitude: -3.7 });
+});
+
+test('the forecast read: quarters, hours and the place’s own days', () => {
+  const m = parseForecast(forecast('madrid'));
+  assert.equal(m.quarters.length, 10);
+  assert.equal(m.hours.length, 24);
+  assert.deepEqual(m.days.map((d) => [d.date, d.max, d.min]), [['2026-12-07', 14, 4.8], ['2026-12-08', 11.8, 0.7]]);
+  // Shanghai is eight hours ahead: its today is already the 8th.
+  assert.deepEqual(parseForecast(forecast('shanghai')).days.map((d) => d.date), ['2026-12-08', '2026-12-09']);
+  assert.throws(() => parseForecast({} as ForecastAnswer), /without hours or days/);
+});
+
+test('the normals: 30 years of each day, a week either side, average and nine years in ten', () => {
+  const madrid = normalsOf(archive('madrid'));
+  assert.equal(Object.keys(madrid).length, 366);
+  assert.deepEqual(madrid['12-07'], [10.5, 7.6, 13.7, 2.3, -1.5, 6.2]);
+  assert.deepEqual(madrid['07-15'], [32.6, 27.8, 36.4, 18.5, 14.8, 21.6]);
+  assert.ok(madrid['02-29'], '29 February has its normal');
+  const taipei = normalsOf(archive('taipei'));
+  assert.deepEqual(normalOn(taipei, '2026-12-08'), { max: { mean: 20.2, p10: 16.2, p90: 24.3 }, min: { mean: 16.1, p10: 12.9, p90: 18.9 } });
+});
+
+test('is it normal? Out of nine years in ten: unusual; within a degree and a half: normal', () => {
+  const n = { mean: 10.5, p10: 7.6, p90: 13.7 };
+  // Madrid's 14 °C on 7 December: warmer than nine years in ten.
+  assert.equal(verdictOf(14, n).verdict, 'very-warm');
+  assert.equal(verdictOf(7, n).verdict, 'very-cold');
+  assert.equal(verdictOf(11.4, n).verdict, 'normal');
+  assert.deepEqual(verdictOf(12.5, n), { verdict: 'warmer', diff: 2 });
+  assert.equal(verdictOf(8.5, n).verdict, 'cooler');
+});
+
+test('what to wear: by how cold the next twelve hours feel, and what else they ask for', () => {
+  const at = (city: string) => wearFor(parseForecast(forecast(city)).hours, recorded)!;
+  // Madrid's night feels down to minus 2 °C: the warmest.
+  assert.deepEqual(at('madrid'), { layer: 'winter', extras: [], feelsMin: -2.1, feelsMax: 3.1, pop: 0 });
+  // Shanghai in the rain at 7–9 °C.
+  assert.deepEqual(at('shanghai').layer, 'coat');
+  assert.deepEqual(at('shanghai').extras, ['umbrella']);
+  // Taipei's warm morning, showers and UV 5.
+  assert.deepEqual(at('taipei').layer, 'tshirt');
+  assert.deepEqual(at('taipei').extras, ['umbrella', 'sunglasses']);
+  // A day that swings ten degrees, gusts of 60 km/h, strong sun.
+  const hours: Hour[] = Array.from({ length: 12 }, (_, i) => ({ at: recorded + i * HOUR, feels: 12 + i, pop: 0, mm: 0, uv: 7, gust: i === 5 ? 60 : 10 }));
+  assert.deepEqual(wearFor(hours, recorded)!.extras, ['layers', 'sunscreen', 'windproof']);
+  assert.equal(wearFor([], recorded), undefined);
+});
+
+test('the UV: nothing to say under 3 or at night; how strong, its peak and until when', () => {
+  const m = parseForecast(forecast('madrid'));
+  assert.equal(uvToday(m.hours, dayAt(m, recorded), recorded), undefined);
+  const t = parseForecast(forecast('taipei'));
+  // Taipei, 6:50 in the morning: up to 5 at noon, 3 or more until 14:00 (its time).
+  assert.deepEqual(uvToday(t.hours, dayAt(t, recorded), recorded), { now: 0, max: 4.8, maxAt: Date.parse('2026-12-08T12:00:00+08:00'), until: Date.parse('2026-12-08T14:00:00+08:00') });
+  assert.deepEqual([1, 3, 6, 9, 12].map(uvBand), ['low', 'moderate', 'high', 'very-high', 'extreme']);
+});
+
+test('rain in the next two hours: dry, now and until when, from when, how hard, snow', () => {
+  assert.equal(rainOutlook(parseForecast(forecast('madrid')).quarters, recorded)!.state, 'dry');
+  // Shanghai: raining now, easing, dry from 01:15 (Madrid time).
+  const s = rainOutlook(parseForecast(forecast('shanghai')).quarters, recorded)!;
+  assert.equal(s.state, 'now');
+  assert.ok(s.state === 'now' && s.until === Date.parse('2026-12-08T01:15:00+01:00') && s.intensity === 'moderate' && s.kind === 'rain');
+  assert.equal(s.quarters.length, 8);
+  const q0 = Date.parse('2026-12-07T22:45:00Z');
+  const qs = (mm: number[], snow: number[] = []): Quarter[] => mm.map((x, i) => ({ at: q0 + i * Q, mm: x, snowCm: snow[i] ?? 0 }));
+  const later = rainOutlook(qs([0, 0, 0, 0.6, 2.5, 0.2, 0, 0, 0]), recorded)!;
+  assert.deepEqual({ ...later, quarters: undefined }, { state: 'starts', at: q0 + 3 * Q, until: q0 + 6 * Q, kind: 'rain', intensity: 'heavy', quarters: undefined });
+  const all = rainOutlook(qs([0.2, 0.2, 0.3, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2], [2, 2, 3, 3, 3, 2, 2, 2, 2]), recorded)!;
+  assert.ok(all.state === 'now' && all.until === undefined && all.kind === 'snow' && all.intensity === 'light');
+  // A trace (under 0.1 mm) is not rain.
+  assert.equal(rainOutlook(qs([0.05, 0.05, 0, 0, 0, 0, 0, 0, 0]), recorded)!.state, 'dry');
+  assert.equal(rainOutlook([], recorded), undefined);
+});
+
+test('in the evening the day that matters is tomorrow', () => {
+  const m = parseForecast(forecast('madrid'));
+  assert.equal(dayFor(m, Date.parse('2026-12-07T15:00:00+01:00'))!.day.date, '2026-12-07');
+  const evening = dayFor(m, Date.parse('2026-12-07T21:00:00+01:00'))!;
+  assert.deepEqual([evening.day.date, evening.tomorrow], ['2026-12-08', true]);
+});
+
+/** A fake Open-Meteo: answers the recorded forecast and archive, counts what it was asked, fails when told. */
+function fakeHttp(o: { archive?: 'ok' | 'fail' | 'rate' } = {}) {
+  const asked: string[] = [];
+  const client: HttpClient = {
+    async json<T>(url: string) {
+      asked.push(new URL(url).host);
+      if (url.includes('archive-api')) {
+        if (o.archive === 'fail') throw new HttpError('HTTP 500', { status: 500, url });
+        if (o.archive === 'rate') throw new HttpError('HTTP 429', { status: 429, url, retryAt: recorded + 2 * HOUR });
+        return { data: archive('madrid') as T, status: 200, fresh: true, headers: new Headers() };
+      }
+      return { data: forecast('madrid') as T, status: 200, fresh: true, headers: new Headers() };
+    },
+    async text() {
+      throw new Error('not used');
+    },
+    resting: () => undefined,
+  };
+  return { client, asked };
+}
+
+function sourceCtx(dataDir: string, now = recorded) {
+  return {
+    options: { units: 'metric', latitude: 0, longitude: 0, placeName: '' },
+    location: { latitude: 40.4168, longitude: -3.7038, name: 'Madrid' },
+    dataDir,
+    cacheDir: dataDir,
+    now,
+    signal: new AbortController().signal,
+    log: () => {},
+    intervalMs: 15 * 60_000,
+    timeoutMs: 30_000,
+    locale: 'en',
+  } as never;
+}
+
+test('the source: the archive asked once per place and kept; the normals on each day', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'weather-context-'));
+  try {
+    resetArchiveRest();
+    const f = fakeHttp();
+    http.set(f.client);
+    const a = (await context.read!(sourceCtx(dir))) as ContextData;
+    assert.deepEqual(f.asked, ['api.open-meteo.com', 'archive-api.open-meteo.com']);
+    assert.equal(a.place, 'Madrid');
+    assert.deepEqual([a.latitude, a.longitude], [40.4, -3.7]);
+    assert.deepEqual(a.days[0]!.normal!.max, { mean: 10.5, p10: 7.6, p90: 13.7 });
+    assert.ok(a.days[1]!.normal);
+    // Again, and after a restart (a new client): the normals from the data folder.
+    await context.read!(sourceCtx(dir, recorded + 15 * 60_000));
+    http.set(fakeHttp().client);
+    resetArchiveRest();
+    const b = fakeHttp();
+    http.set(b.client);
+    const again = (await context.read!(sourceCtx(dir, recorded + 30 * 60_000))) as ContextData;
+    assert.deepEqual(b.asked, ['api.open-meteo.com']);
+    assert.deepEqual(again.days[0]!.normal, a.days[0]!.normal);
+    const kept = JSON.parse(readFileSync(join(dir, 'normals-40.4_-3.7.json'), 'utf8'));
+    assert.deepEqual(kept.years, [1991, 2020]);
+    assert.ok(JSON.stringify(kept).length < 30_000, 'a few kilobytes');
+  } finally {
+    http.set(undefined);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the source: without the archive the rest works, and it is not asked again for hours (or as long as it says)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'weather-context-'));
+  try {
+    resetArchiveRest();
+    const f = fakeHttp({ archive: 'fail' });
+    http.set(f.client);
+    const a = (await context.read!(sourceCtx(dir))) as ContextData;
+    assert.equal(a.days[0]!.normal, undefined);
+    assert.equal(a.quarters.length, 10);
+    await context.read!(sourceCtx(dir, recorded + ARCHIVE_RETRY_MS - 60_000));
+    assert.deepEqual(f.asked.filter((h) => h.startsWith('archive')).length, 1);
+    await context.read!(sourceCtx(dir, recorded + ARCHIVE_RETRY_MS + 60_000));
+    assert.deepEqual(f.asked.filter((h) => h.startsWith('archive')).length, 2);
+    // Rate-limited: back when it says.
+    resetArchiveRest();
+    const r = fakeHttp({ archive: 'rate' });
+    http.set(r.client);
+    await context.read!(sourceCtx(dir));
+    await context.read!(sourceCtx(dir, recorded + HOUR));
+    assert.equal(r.asked.filter((h) => h.startsWith('archive')).length, 1);
+    await context.read!(sourceCtx(dir, recorded + 2 * HOUR + 60_000));
+    assert.equal(r.asked.filter((h) => h.startsWith('archive')).length, 2);
+  } finally {
+    http.set(undefined);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the source without a place says where to set it', async () => {
+  const ctx = { ...(sourceCtx('/nonexistent') as object), location: undefined } as never;
+  await assert.rejects(() => context.read!(ctx), /No place|ubicación/);
+});
