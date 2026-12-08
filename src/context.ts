@@ -30,8 +30,8 @@ export function forecastUrl(lat: number, lon: number): string {
     latitude: String(lat),
     longitude: String(lon),
     minutely_15: 'precipitation,snowfall',
-    past_minutely_15: '1',
-    forecast_minutely_15: '9',
+    // Each quarter's rain is of the 15 minutes before its time: from the one under way, two hours and a spare.
+    forecast_minutely_15: '10',
     hourly: 'apparent_temperature,precipitation_probability,precipitation,uv_index,wind_gusts_10m',
     forecast_hours: '24',
     daily: 'temperature_2m_max,temperature_2m_min,uv_index_max',
@@ -69,7 +69,7 @@ export interface ArchiveAnswer {
 }
 
 export interface Quarter {
-  /** Start of the quarter of an hour, epoch ms. */
+  /** Start of the quarter of an hour, epoch ms (Open-Meteo dates each quarter by its end). */
   at: number;
   /** Rain and snow in it, mm of water. */
   mm: number;
@@ -78,6 +78,7 @@ export interface Quarter {
 }
 
 export interface Hour {
+  /** The hour's time, epoch ms: feels like and UV are of that moment; rain, its chance and gusts of the hour before it (Open-Meteo's way). */
   at: number;
   /** Feels like, °C. */
   feels: number;
@@ -121,13 +122,15 @@ export interface ContextData {
 }
 
 const num = (v: number | null | undefined, or = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : or);
-const dateOf = (start: number, offset: number) => new Date(start + offset * 1000).toISOString().slice(0, 10);
+/** The place's date of a day starting at `start`: from its middle, so a change of summer time between now and then (the offset is today's) can't move it to the day before. */
+export const dateOf = (start: number, offset: number) => new Date(start + offset * 1000 + 12 * HOUR).toISOString().slice(0, 10);
 
 /** The forecast answer, read. Throws on an answer without its parts. */
 export function parseForecast(a: ForecastAnswer): Pick<ContextData, 'quarters' | 'hours' | 'days'> {
   if (!a?.hourly?.time || !a?.daily?.time) throw new Error('Open-Meteo answered without hours or days');
   const m = a.minutely_15;
-  const quarters: Quarter[] = (m?.time ?? []).map((t, i) => ({ at: t * 1000, mm: num(m!.precipitation[i]), snowCm: num(m!.snowfall?.[i]) }));
+  // A quarter's time is its end: its rain fell in the 15 minutes before.
+  const quarters: Quarter[] = (m?.time ?? []).map((t, i) => ({ at: t * 1000 - QUARTER, mm: num(m!.precipitation[i]), snowCm: num(m!.snowfall?.[i]) }));
   const h = a.hourly;
   const hours: Hour[] = h.time.map((t, i) => ({ at: t * 1000, feels: num(h.apparent_temperature[i], NaN), pop: num(h.precipitation_probability[i]), mm: num(h.precipitation[i]), uv: num(h.uv_index[i]), gust: num(h.wind_gusts_10m[i]) })).filter((x) => Number.isFinite(x.feels));
   const d = a.daily;
@@ -245,14 +248,17 @@ export interface Wear {
  * of 50 km/h.
  */
 export function wearFor(hours: Hour[], now: number, span = 12): Wear | undefined {
-  const next = hours.filter((h) => h.at + HOUR > now && h.at < now + span * HOUR);
+  const end = now + span * HOUR;
+  // Feels like and UV at the hours from the one under way; rain, its chance and gusts of the hours that end after now.
+  const next = hours.filter((h) => h.at + HOUR > now && h.at < end);
+  const ending = hours.filter((h) => h.at > now && h.at - HOUR < end);
   if (!next.length) return undefined;
   const feelsMin = Math.min(...next.map((h) => h.feels));
   const feelsMax = Math.max(...next.map((h) => h.feels));
-  const pop = Math.max(...next.map((h) => h.pop));
-  const mm = next.reduce((s, h) => s + h.mm, 0);
+  const pop = Math.max(0, ...ending.map((h) => h.pop));
+  const mm = ending.reduce((s, h) => s + h.mm, 0);
   const uv = Math.max(...next.map((h) => h.uv));
-  const gust = Math.max(...next.map((h) => h.gust));
+  const gust = Math.max(0, ...ending.map((h) => h.gust));
   const layer: Layer = feelsMin <= 0 ? 'winter' : feelsMin <= 7 ? 'coat' : feelsMin <= 13 ? 'jacket' : feelsMin <= 18 ? 'jumper' : feelsMin <= 23 ? 'sleeves' : 'tshirt';
   const extras: Extra[] = [];
   if (feelsMax - feelsMin >= 10) extras.push('layers');
@@ -285,6 +291,9 @@ export function uvToday(hours: Hour[], day: Day | undefined, now: number): { now
   return { now: current, max: peak.uv, maxAt: peak.at, ...(until !== undefined ? { until } : {}) };
 }
 
+/** Millimetres of water in a centimetre of Open-Meteo's snow (its documentation: 7 cm of snow = 10 mm of water). */
+export const SNOW_MM_PER_CM = 10 / 7;
+
 /** A quarter counts as wet from 0.1 mm (0.4 mm an hour): less is a few drops a radar would not see. */
 export const WET_MM = 0.1;
 
@@ -314,8 +323,8 @@ export function rainOutlook(quarters: Quarter[], now: number): RainOutlook | und
   const rainy = next.filter((_, i) => wet[i]);
   const peak = Math.max(...rainy.map((q) => q.mm * 4));
   const intensity: Intensity = peak < 2.5 ? 'light' : peak < 7.6 ? 'moderate' : 'heavy';
-  // Snow, in cm, is some ten times its water in mm.
-  const snow = rainy.reduce((s, q) => s + q.snowCm, 0) / 10 / Math.max(0.01, rainy.reduce((s, q) => s + q.mm, 0));
+  // Snow by its water: Open-Meteo's centimetres of snow are 0.7 times the millimetres of water they make (7 cm = 10 mm).
+  const snow = (rainy.reduce((s, q) => s + q.snowCm, 0) * SNOW_MM_PER_CM) / Math.max(0.01, rainy.reduce((s, q) => s + q.mm, 0));
   const kind: RainKind = snow > 0.5 ? 'snow' : 'rain';
   const until = stop >= 0 ? next[stop]!.at : undefined;
   if (first === 0) return { state: 'now', kind, intensity, quarters: next, ...(until !== undefined ? { until } : {}) };

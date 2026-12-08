@@ -89,9 +89,9 @@ test('rain: from when to when, until when, or nothing in two hours', () => {
   const r = renderWidget(rain, { now: morning, size: { w: 320, h: 200 }, sources: on(sample) });
   assert.deepEqual(r.texts, ['Next 2 hours', 'Rain', 'from 11:45 AM to 12:30 PM', '11:20 AM', '12:15 PM', '1:15 PM']);
   const s = renderWidget(rain, { now: recorded, size: { w: 1920, h: 462 }, locale: 'es', sources: on(shanghai) });
-  assert.deepEqual(s.texts, ['Lluvia', 'hasta eso de las 01:15', '23:50', '00:45', '01:45']);
+  assert.deepEqual(s.texts, ['Lluvia', 'hasta eso de las 01:00', '23:50', '00:45', '01:45']);
   const zh = renderWidget(rain, { now: recorded, size: { w: 160, h: 90 }, locale: 'zh-Hans', sources: on(shanghai) });
-  assert.deepEqual(zh.texts, ['中雨', '约 01:15 停']);
+  assert.deepEqual(zh.texts, ['中雨', '约 01:00 停']);
   assert.deepEqual(renderWidget(rain, { now: recorded, size: { w: 320, h: 200 }, locale: 'de', sources: on(madrid) }).texts.slice(0, 3), ['Nächste 2 Stunden', 'Kein Regen', 'in den nächsten zwei Stunden']);
 });
 

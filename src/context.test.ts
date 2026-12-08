@@ -26,6 +26,8 @@ test('the addresses ask Open-Meteo for what is used and nothing about the person
   assert.equal(f.host, 'api.open-meteo.com');
   assert.equal(f.searchParams.get('minutely_15'), 'precipitation,snowfall');
   assert.equal(f.searchParams.get('forecast_hours'), '24');
+  // From the quarter under way (dated by its end), two hours and a spare; none of the past.
+  assert.deepEqual([f.searchParams.get('forecast_minutely_15'), f.searchParams.get('past_minutely_15')], ['10', null]);
   assert.equal(f.searchParams.get('latitude'), '40.4');
   const a = new URL(archiveUrl(40.4, -3.7));
   assert.equal(a.host, 'archive-api.open-meteo.com');
@@ -43,6 +45,19 @@ test('the forecast read: quarters, hours and the place’s own days', () => {
   // Shanghai is eight hours ahead: its today is already the 8th.
   assert.deepEqual(parseForecast(forecast('shanghai')).days.map((d) => d.date), ['2026-12-08', '2026-12-09']);
   assert.throws(() => parseForecast({} as ForecastAnswer), /without hours or days/);
+  // A quarter's rain is of the 15 minutes before its time: the one dated 23:00 UTC fell from 22:45.
+  const sh = forecast('shanghai');
+  assert.equal(parseForecast(sh).quarters[2]!.at, sh.minutely_15!.time[2]! * 1000 - Q);
+  assert.equal(parseForecast(sh).quarters[2]!.at, Date.parse('2026-12-07T22:45:00Z'));
+});
+
+test('the night summer time starts: tomorrow is still tomorrow (the offset Open-Meteo gives is today’s)', () => {
+  // Madrid, 29 March 2026 at 01:00 (still +01:00): today began at 23:00 UTC on the 28th, tomorrow at 22:00 UTC on the 29th (+02:00).
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  const answer = { ...forecast('madrid'), utc_offset_seconds: 3600, daily: { time: [at('2026-03-28T23:00:00Z'), at('2026-03-29T22:00:00Z')], temperature_2m_max: [18, 19], temperature_2m_min: [7, 8], uv_index_max: [5, 5] } };
+  assert.deepEqual(parseForecast(answer).days.map((d) => d.date), ['2026-03-29', '2026-03-30']);
+  // And the night it ends, and far from home.
+  assert.deepEqual(parseForecast({ ...answer, utc_offset_seconds: 7200, daily: { ...answer.daily, time: [at('2026-10-24T22:00:00Z'), at('2026-10-25T23:00:00Z')] } }).days.map((d) => d.date), ['2026-10-25', '2026-10-26']);
 });
 
 test('the normals: 30 years of each day, a week either side, average and nine years in ten', () => {
@@ -79,6 +94,13 @@ test('what to wear: by how cold the next twelve hours feel, and what else they a
   const hours: Hour[] = Array.from({ length: 12 }, (_, i) => ({ at: recorded + i * HOUR, feels: 12 + i, pop: 0, mm: 0, uv: 7, gust: i === 5 ? 60 : 10 }));
   assert.deepEqual(wearFor(hours, recorded)!.extras, ['layers', 'sunscreen', 'windproof']);
   assert.equal(wearFor([], recorded), undefined);
+  // Rain, its chance and gusts are of the hour before each time: the hour that ended at 22:00 is over at 22:50 and doesn't count;
+  // the one ending twelve and a bit hours on still starts within them, and counts.
+  const flat = (o: Partial<Hour>[]) => o.map((x, i) => ({ at: Date.parse('2026-12-07T22:00:00Z') + i * HOUR, feels: 15, pop: 0, mm: 0, uv: 0, gust: 0, ...x }));
+  assert.deepEqual(wearFor(flat([{ pop: 90, mm: 3, gust: 70 }, {}]), recorded)!.extras, []);
+  assert.deepEqual(wearFor(flat([{}, { pop: 60 }]), recorded)!.extras, ['umbrella']);
+  const last = flat(Array.from({ length: 14 }, (_, i) => (i === 13 ? { mm: 2 } : {})));
+  assert.deepEqual(wearFor(last, recorded)!.extras, ['umbrella']);
 });
 
 test('the UV: nothing to say under 3 or at night; how strong, its peak and until when', () => {
@@ -92,17 +114,24 @@ test('the UV: nothing to say under 3 or at night; how strong, its peak and until
 
 test('rain in the next two hours: dry, now and until when, from when, how hard, snow', () => {
   assert.equal(rainOutlook(parseForecast(forecast('madrid')).quarters, recorded)!.state, 'dry');
-  // Shanghai: raining now, easing, dry from 01:15 (Madrid time).
+  // Shanghai: raining now, easing, dry from 01:00 (Madrid time): the quarter dated 00:15 UTC is the 15 minutes before it, and dry.
   const s = rainOutlook(parseForecast(forecast('shanghai')).quarters, recorded)!;
   assert.equal(s.state, 'now');
-  assert.ok(s.state === 'now' && s.until === Date.parse('2026-12-08T01:15:00+01:00') && s.intensity === 'moderate' && s.kind === 'rain');
+  assert.ok(s.state === 'now' && s.until === Date.parse('2026-12-08T01:00:00+01:00') && s.intensity === 'moderate' && s.kind === 'rain');
   assert.equal(s.quarters.length, 8);
   const q0 = Date.parse('2026-12-07T22:45:00Z');
   const qs = (mm: number[], snow: number[] = []): Quarter[] => mm.map((x, i) => ({ at: q0 + i * Q, mm: x, snowCm: snow[i] ?? 0 }));
   const later = rainOutlook(qs([0, 0, 0, 0.6, 2.5, 0.2, 0, 0, 0]), recorded)!;
   assert.deepEqual({ ...later, quarters: undefined }, { state: 'starts', at: q0 + 3 * Q, until: q0 + 6 * Q, kind: 'rain', intensity: 'heavy', quarters: undefined });
-  const all = rainOutlook(qs([0.2, 0.2, 0.3, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2], [2, 2, 3, 3, 3, 2, 2, 2, 2]), recorded)!;
+  // Snow as Open-Meteo gives it: centimetres that are 0.7 times the millimetres of water (7 cm = 10 mm).
+  const all = rainOutlook(qs([0.2, 0.2, 0.3, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2], [0.14, 0.14, 0.21, 0.21, 0.21, 0.14, 0.14, 0.14, 0.14]), recorded)!;
   assert.ok(all.state === 'now' && all.until === undefined && all.kind === 'snow' && all.intensity === 'light');
+  // Sleet, mostly rain: rain.
+  assert.equal((rainOutlook(qs([0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], [0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07]), recorded) as { kind: string }).kind, 'rain');
+  // Juneau on 8 December 2026 at 03:11 UTC, snowing (1 mm of water a quarter, 0.67 cm of snow): snow, as it was.
+  const juneau = JSON.parse(readFileSync(fx('open-meteo-forecast-juneau-2026-12-08.json'), 'utf8')) as ForecastAnswer;
+  const j = rainOutlook(parseForecast(juneau).quarters, Date.parse('2026-12-08T03:11:00Z'))!;
+  assert.ok(j.state === 'now' && j.kind === 'snow' && j.intensity === 'moderate', JSON.stringify({ ...j, quarters: undefined }));
   // A trace (under 0.1 mm) is not rain.
   assert.equal(rainOutlook(qs([0.05, 0.05, 0, 0, 0, 0, 0, 0, 0]), recorded)!.state, 'dry');
   assert.equal(rainOutlook([], recorded), undefined);
