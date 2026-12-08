@@ -6,11 +6,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import type { Theme } from '@kiosko/sdk';
 import { renderWidget, widgetState } from '@kiosko/sdk/testing';
 import { normalOn, normalsOf, parseForecast, type ContextData } from './context.ts';
 import { demoContext } from './context-demo.ts';
 import { CONTEXT } from './context-source.ts';
 import { rain } from './rain.ts';
+import { PANEL_FONTS, panelTheme } from './test-helpers.ts';
 import { today } from './today.ts';
 
 const fx = (n: string) => new URL(`fixtures/${n}`, import.meta.url);
@@ -42,7 +44,8 @@ const sizes = [
   { w: 600, h: 800 },
 ];
 
-test('both widgets stay in their box, at every size and theme, with every case', () => {
+/** Where the widgets paint outside their box, with the system's fonts or with the given theme's. */
+function spills(themeOf: (id: string) => string | Theme = (id) => id): string[] {
   const themes = ['midnight', 'paper', 'ink'];
   const cases: [string, ContextData, number][] = [
     ['madrid', madrid, recorded],
@@ -51,17 +54,27 @@ test('both widgets stay in their box, at every size and theme, with every case',
     ['sample', sample, morning],
     ['imperial', { ...sample, units: 'imperial' }, morning],
   ];
-  const spills: string[] = [];
+  const out: string[] = [];
   let i = 0;
   for (const w of [today, rain])
     for (const [name, data, now] of cases)
       for (const size of sizes) {
         const theme = themes[i++ % themes.length]!;
         const locale = size.w === 160 ? 'zh-Hant' : size.w === 200 ? 'de' : size.w === 120 ? 'zh-Hans' : i % 2 ? 'es' : 'en';
-        const r = renderWidget(w, { now, size, theme, locale, sources: on(data) });
-        if (r.error || r.outside > 0) spills.push(`${w.id} ${name} ${size.w}×${size.h} ${theme}: ${r.error ?? `${r.outside} px out`}`);
+        const r = renderWidget(w, { now, size, theme: themeOf(theme), locale, sources: on(data) });
+        if (r.error || r.outside > 0) out.push(`${w.id} ${name} ${size.w}×${size.h} ${theme}: ${r.error ?? `${r.outside} px out`}`);
       }
-  assert.deepEqual(spills, []);
+  return out;
+}
+
+test('both widgets stay in their box, at every size and theme, with every case', () => {
+  assert.deepEqual(spills(), []);
+});
+
+// Text is kept in by its ink, not its advance: some glyphs paint before their start or past their
+// width, and round digits a little under the baseline (the times under the rain's bars).
+test('and with the panel’s own fonts, the same on every system', { skip: PANEL_FONTS ? false : 'DejaVu not found' }, () => {
+  assert.deepEqual(spills(panelTheme), []);
 });
 
 test('today: the high against the normal, what to wear, the UV', () => {
