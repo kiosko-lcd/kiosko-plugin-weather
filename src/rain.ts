@@ -13,7 +13,7 @@ import { fill, L } from './i18n.ts';
 type Ctx = RenderContext<any, any>;
 
 const options = t.object({
-  hideWhenDry: t.boolean({
+  onlyWhenRaining: t.boolean({
     default: false,
     label: L('Only when it will rain', 'Solo si va a llover', 'Nur wenn es regnet', '仅在将要下雨时显示', '僅在將要下雨時顯示'),
     help: L('Hidden while the next two hours are dry: the tile goes to the other widgets.', 'Oculto mientras las próximas dos horas estén secas: la tesela pasa a los demás widgets.', 'Ausgeblendet, solange die nächsten zwei Stunden trocken sind: die Kachel gehört dann den anderen Widgets.', '未来两小时无雨时隐藏，格子留给其他小组件。', '未來兩小時無雨時隱藏，格子留給其他小工具。'),
@@ -137,7 +137,7 @@ export const rain = defineWidget({
     return !r || r.state === 'dry';
   },
   visible: (ctx) => {
-    if (!(ctx.options as Opts).hideWhenDry) return true;
+    if (!(ctx.options as Opts).onlyWhenRaining) return true;
     const r = outlookOf(ctx);
     return !!r && r.state !== 'dry';
   },

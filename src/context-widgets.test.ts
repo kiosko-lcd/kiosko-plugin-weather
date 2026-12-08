@@ -100,8 +100,8 @@ test('rain keeps quiet when dry, and hides then if asked', () => {
   assert.equal(state('idle', madrid, recorded), true);
   assert.equal(state('idle', shanghai, recorded), false);
   assert.equal(state('visible', madrid, recorded), true);
-  assert.equal(state('visible', madrid, recorded, { hideWhenDry: true }), false);
-  assert.equal(state('visible', shanghai, recorded, { hideWhenDry: true }), true);
+  assert.equal(state('visible', madrid, recorded, { onlyWhenRaining: true }), false);
+  assert.equal(state('visible', shanghai, recorded, { onlyWhenRaining: true }), true);
   assert.equal(state('idle', sample, morning), false);
   assert.equal(state('idle', demoContext(morning, 'en', { dry: true }), morning), true);
 });
