@@ -22,7 +22,7 @@ npm install --prefix ~/.config/kiosko/plugins kiosko-plugin-weather
 
 ## What it does on your machine
 
-- **Internet**: contacts `api.open-meteo.com` for the forecasts and, once per place, `archive-api.open-meteo.com` for 30 years of its weather (the normals, then kept in the plugin's data folder). The sun and the moon are worked out on the computer, with no network.
+- **Internet**: contacts `api.open-meteo.com` for the forecasts and, once per place and only if *Today in context* is on a screen, `archive-api.open-meteo.com` for 30 years of its weather (the normals, then kept in the plugin's data folder). The sun and the moon are worked out on the computer, with no network.
 
 ## Widgets
 
@@ -54,11 +54,11 @@ Is today normal for the date? The high against 30 years of the place’s weather
 |---|---|
 | ![Small tile, Taipei](docs/today-small.png) | ![On a Kindle, in German](docs/today-kindle.png) |
 
-- **Normal for the date**: the day's high against the place's highs within a week of the date in 1991–2020 (the World Meteorological Organization's standard period). Outside the band nine years in ten fall in, it is *unusually* warm or cold (amber or blue); within a degree and a half of the average, *normal*; otherwise so many degrees warmer or cooler than usual. The band is drawn under it, the average marked, the day's high a dot. From 20:00 it speaks of tomorrow.
-- **What to wear** for the next twelve hours, by how cold they will feel at their coldest (feels like ≤ 0 °C: warm coat, hat and gloves; ≤ 7: coat; ≤ 13: jacket; ≤ 18: sweater; ≤ 23: long sleeves; above: T-shirt), in layers if they swing ten degrees or more, an umbrella from an even chance of rain or a millimetre (maybe one from 30 %), sunglasses from UV 3 and sunscreen from 6, something windproof in gusts of 50 km/h. A rule of thumb, not a forecast of anyone's taste.
+- **Normal for the date**: the day's high against the place's highs within a week of the date in 1991–2020 (the World Meteorological Organization's standard period). Outside the band nine years in ten fall in, it is *unusually* warm or cold (amber or blue); within a degree and a half of the average, *normal*; otherwise so many degrees warmer or cooler than usual. The band is drawn under it, the average marked, the day's high a dot. From 20:00 it speaks of tomorrow. Until the normals are in (the first time, or while the archive doesn't answer), the card says the rest.
+- **What to wear** for the next twelve hours, by how cold they will feel at their coldest (feels like ≤ 0 °C: warm coat, hat and gloves; ≤ 7: coat; ≤ 13: jacket; ≤ 18: sweater; ≤ 23: long sleeves; above: T-shirt), in layers if they swing ten degrees or more, an umbrella from an even chance of rain or a millimetre (maybe one from 30 %; Open-Meteo gives an hour's rain and gusts at its end, so the hours counted are those that end after now), sunglasses from UV 3 and sunscreen from 6, something windproof in gusts of 50 km/h. A rule of thumb, not a forecast of anyone's taste.
 - **UV index** now (as the WHO names it: low, moderate, high, very high, extreme) and until when it stays at 3 or more; or how high it will get later today. Nothing when it will not reach 3.
 
-Uses: `weather/context`.
+Uses: `weather/context`, `weather/normals`.
 
 | Option | Type | Default | |
 |---|---|---|---|
@@ -75,13 +75,13 @@ Whether it will rain in the next two hours, from when and until when, and how ha
 
 ![Small tile, Shanghai](docs/rain-small.png)
 
-Light under 2.5 mm an hour, heavy from 7.6 (amber); snow when most of it falls as snow. A quarter counts as wet from 0.1 mm. Where Open-Meteo has no 15-minute model (outside Europe and North America), its quarters come from the hourly forecast. While the next two hours are dry the widget is idle (a panel may sleep), and hidden if asked.
+Light under 2.5 mm an hour, heavy from 7.6 (amber); snow when most of its water falls as snow (Open-Meteo's centimetres of snow are 0.7 times the millimetres of water they make). A quarter counts as wet from 0.1 mm; Open-Meteo dates each quarter by its end, so the one under way is the next one it gives. Where Open-Meteo has no 15-minute model (outside Europe and North America), its quarters come from the hourly forecast. While the next two hours are dry the widget is idle (a panel may sleep), and hidden if asked.
 
 Uses: `weather/context`.
 
 | Option | Type | Default | |
 |---|---|---|---|
-| `hideWhenDry` | boolean | `false` | Only when it will rain. Hidden while the next two hours are dry: the tile goes to the other widgets. |
+| `onlyWhenRaining` | boolean | `false` | Only when it will rain. Hidden while the next two hours are dry: the tile goes to the other widgets. |
 
 ### Sun — `weather/sun`
 
@@ -146,9 +146,7 @@ Now, the next 48 hours and the next 7 days, from Open-Meteo (no key needed), for
 
 ### Weather in context — `weather/context`
 
-Today against the normal for the date (30 years of the place’s weather, asked once), the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key). Read every 15 min while a widget uses it. Options are set once in Kiosko → Settings → Data sources.
-
-The 30 years (1991–2020, some 250 kB) are asked to Open-Meteo's historical archive once per place, the first time; what is kept is each day's normals, a few kilobytes, in the plugin's data folder (`normals-<lat>_<lon>.json`). The place is rounded to a tenth of a degree, so moving a few hundred metres does not ask again. If the archive fails, the rest works and it is asked again six hours later (or when it says).
+Today’s highs and lows, the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key). Its place is also the one of the normals. Read every 15 min while a widget uses it. Options are set once in Kiosko → Settings → Data sources.
 
 | Option | Type | Default | |
 |---|---|---|---|
@@ -156,6 +154,12 @@ The 30 years (1991–2020, some 250 kB) are asked to Open-Meteo's historical arc
 | `latitude` | number | `0` | Latitude. Leave latitude and longitude at 0 to use the place in Settings. |
 | `longitude` | number | `0` | Longitude |
 | `placeName` | string | `""` | Place name. Empty: the one in Settings. |
+
+### Normals for the date — `weather/normals`
+
+The place’s usual highs and lows for each date, from 30 years of its weather, for *Today in context* only: with just the rain widget on the screens, it doesn't run and the archive is never asked. No options: the place is the one `weather/context` reads (Kiosko 0.2.17 or later passes it).
+
+The 30 years (1991–2020, some 250 kB) are asked to Open-Meteo's historical archive once per place, the first time; what is kept is each day's normals, a few kilobytes, in the plugin's data folder (`normals-<lat>_<lon>.json`). The place is rounded to a tenth of a degree, so moving a few hundred metres does not ask again. If the archive fails, the rest works and it is asked again six hours later (or when it says); a read Kiosko gives up (the widget went away) is asked again at the next one.
 
 ## Development
 

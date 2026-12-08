@@ -22,7 +22,7 @@
   "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-weather#readme",
   "repository": "https://github.com/kiosko-lcd/kiosko-plugin-weather.git",
   "icon": "cloud-sun",
-  "sdk": "^0.2.0",
+  "sdk": "^0.2.17",
   "platforms": [
     "linux",
     "darwin",
@@ -75,6 +75,10 @@
   },
   "riskyOptions": [],
   "requires": [],
+  "capabilities": [
+    "source-deps"
+  ],
+  "kiosko": "0.2.17",
   "optional": [],
   "widgets": [
     {
@@ -289,7 +293,8 @@
       },
       "chrome": "card",
       "sources": [
-        "weather/context"
+        "weather/context",
+        "weather/normals"
       ],
       "options": {
         "default": {
@@ -390,12 +395,12 @@
       ],
       "options": {
         "default": {
-          "hideWhenDry": false
+          "onlyWhenRaining": false
         },
         "x-ui": {},
         "type": "object",
         "properties": {
-          "hideWhenDry": {
+          "onlyWhenRaining": {
             "title": "Only when it will rain",
             "description": "Hidden while the next two hours are dry: the tile goes to the other widgets.",
             "default": false,
@@ -910,11 +915,11 @@
         "zh-Hant": "天氣參考"
       },
       "description": {
-        "en": "Today against the normal for the date (30 years of the place’s weather, asked once), the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key).",
-        "es": "Hoy frente a lo normal para la fecha (30 años del tiempo del lugar, pedidos una sola vez), las próximas 24 horas para saber qué ponerse y el índice UV, y la lluvia de las próximas dos horas por cuartos de hora, de Open-Meteo (sin clave).",
-        "de": "Heute im Vergleich zum Üblichen für das Datum (30 Jahre Wetter des Ortes, einmal abgefragt), die nächsten 24 Stunden für die Kleidung und den UV-Index, und der Regen der nächsten zwei Stunden in Viertelstunden, von Open-Meteo (kein Schlüssel).",
-        "zh-Hans": "今天与常年同期相比（该地 30 年的天气，只请求一次）、未来 24 小时的穿衣建议和紫外线指数，以及未来两小时每 15 分钟的降雨，来自 Open-Meteo（无需密钥）。",
-        "zh-Hant": "今天與常年同期相比（該地 30 年的天氣，只請求一次）、未來 24 小時的穿衣建議和紫外線指數，以及未來兩小時每 15 分鐘的降雨，來自 Open-Meteo（不需金鑰）。"
+        "en": "Today’s highs and lows, the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key). Its place is also the one of the normals.",
+        "es": "Las máximas y mínimas de hoy, las próximas 24 horas para saber qué ponerse y el índice UV, y la lluvia de las próximas dos horas por cuartos de hora, de Open-Meteo (sin clave). Su lugar es también el de lo normal.",
+        "de": "Die Höchst- und Tiefstwerte von heute, die nächsten 24 Stunden für die Kleidung und den UV-Index, und der Regen der nächsten zwei Stunden in Viertelstunden, von Open-Meteo (kein Schlüssel). Sein Ort gilt auch für die Normalwerte.",
+        "zh-Hans": "今天的最高和最低气温、未来 24 小时的穿衣建议和紫外线指数，以及未来两小时每 15 分钟的降雨，来自 Open-Meteo（无需密钥）。常年值也使用这里的位置。",
+        "zh-Hant": "今天的最高和最低氣溫、未來 24 小時的穿衣建議和紫外線指數，以及未來兩小時每 15 分鐘的降雨，來自 Open-Meteo（不需金鑰）。常年值也使用這裡的位置。"
       },
       "polled": true,
       "intervalMs": 900000,
@@ -1034,6 +1039,29 @@
           }
         }
       }
+    },
+    {
+      "type": "weather/normals",
+      "name": {
+        "en": "Normals for the date",
+        "es": "Lo normal para la fecha",
+        "de": "Normalwerte für das Datum",
+        "zh-Hans": "常年同期值",
+        "zh-Hant": "常年同期值"
+      },
+      "description": {
+        "en": "The place’s usual highs and lows for each date, from 30 years of its weather (1991–2020, Open-Meteo’s archive), asked once per place and kept. Only while a widget compares with them (Today in context). The place is the one set in Weather in context.",
+        "es": "Las máximas y mínimas habituales del lugar para cada fecha, de 30 años de su tiempo (1991–2020, archivo de Open-Meteo), pedidos una vez por lugar y guardados. Solo mientras un widget compara con ellas (Hoy en contexto). El lugar es el de El tiempo en contexto.",
+        "de": "Die üblichen Höchst- und Tiefstwerte des Ortes für jedes Datum, aus 30 Jahren seines Wetters (1991–2020, Archiv von Open-Meteo), einmal pro Ort abgefragt und gespeichert. Nur solange ein Widget damit vergleicht (Heute im Zusammenhang). Der Ort ist der von Wetter im Zusammenhang.",
+        "zh-Hans": "当地每个日期常见的最高和最低气温，取自其 30 年的天气（1991–2020，Open-Meteo 历史档案），每个地点只请求一次并保存。仅在有小组件与之比较时（今日参考）。位置与“天气参考”相同。",
+        "zh-Hant": "當地每個日期常見的最高和最低氣溫，取自其 30 年的天氣（1991–2020，Open-Meteo 歷史檔案），每個地點只請求一次並保存。僅在有小工具與之比較時（今日參考）。位置與「天氣參考」相同。"
+      },
+      "polled": true,
+      "intervalMs": 21600000,
+      "reads": [
+        "weather/context"
+      ],
+      "options": null
     }
   ],
   "interludes": [],
