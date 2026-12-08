@@ -4,9 +4,9 @@
  * and, when the sun is strong enough to matter, the UV index.
  */
 import { defineWidget, t, type Box, type Graphics, type RenderContext } from '@kiosko/sdk';
-import { dayAt, dayFor, deltaIn, tempIn, uvBand, uvToday, verdictOf, wearFor, type ContextData, type Normal } from './context.ts';
+import { dayAt, dayFor, deltaIn, normalOn, tempIn, uvBand, uvToday, verdictOf, wearFor, type ContextData, type Normal } from './context.ts';
 import { demoContext } from './context-demo.ts';
-import { CONTEXT } from './context-source.ts';
+import { CONTEXT, NORMALS, type NormalsData } from './context-source.ts';
 import { C, EXTRA, LAYER, UV_BAND, VERDICT, WINTER_SHORT } from './context-words.ts';
 import { fill, L } from './i18n.ts';
 import { percent } from './sky.ts';
@@ -23,6 +23,13 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 /** A temperature as the person reads it: `14°`. */
 const deg = (c: number, units: ContextData['units']) => `${Math.round(tempIn(c, units))}°`.replace('-', '\u2212');
+
+/** The forecast with each day's normals, when the normals source has them for its place. */
+export function withNormals(data: ContextData, n: NormalsData | undefined): ContextData {
+  if (!n?.table || n.latitude !== data.latitude || n.longitude !== data.longitude) return data;
+  const table = n.table;
+  return { ...data, days: data.days.map((d) => ({ ...d, ...(normalOn(table, d.date) ? { normal: normalOn(table, d.date) } : {}) })) };
+}
 
 /** What the card says, in words, before it is laid out. */
 export function todayFacts(data: ContextData, ctx: Pick<Ctx, 't' | 'now' | 'fmt' | 'locale'>, o: Pick<Opts, 'showWear' | 'showUv'>) {
@@ -115,7 +122,8 @@ function drawRows(g: Graphics, ctx: Ctx, x: number, y: number, w: number, rows: 
 function render(g: Graphics, ctx: Ctx): void {
   const { box, kit, theme } = ctx;
   const c = theme.colors;
-  const data = ctx.sources[CONTEXT] as ContextData | undefined;
+  const forecast = ctx.sources[CONTEXT] as ContextData | undefined;
+  const data = forecast && withNormals(forecast, ctx.sources[NORMALS] as NormalsData | undefined);
   const o = ctx.options as Opts;
   if (!data || !data.days?.length) {
     const size = Math.max(10, Math.min(24, box.h / 5));
@@ -215,7 +223,8 @@ export const today = defineWidget({
   tags: ['weather', 'normal', 'climate', 'what to wear', 'uv index', 'tiempo', 'qué ponerse'],
   size: { min: { w: 120, h: 70 }, preferred: { w: 320, h: 240 } },
   options,
-  sources: [CONTEXT],
+  // The normals only for this widget: with the rain widget alone, the 30 years are never asked.
+  sources: [CONTEXT, NORMALS],
   redraw: { everyMs: 10 * 60_000 },
   render: (g, ctx) => render(g, ctx),
   demo: ({ now, locale }) => ({ sources: { [CONTEXT]: demoContext(now, locale) } }),

@@ -29,7 +29,10 @@
   "kiosko": {
     "plugin": "./dist/index.js",
     "id": "weather",
-    "sdk": "^0.2.0",
+    "sdk": "^0.2.17",
+    "requires": [
+      "source-deps"
+    ],
     "languages": [
       "en",
       "es",
@@ -57,10 +60,10 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@kiosko/sdk": "^0.2.0"
+    "@kiosko/sdk": "^0.2.17"
   },
   "devDependencies": {
-    "@kiosko/sdk": "^0.2.1",
+    "@kiosko/sdk": "^0.2.17",
     "@loksly/lcd-canvas-kit": "^0.2.0",
     "@loksly/weather-astro": "^0.2.0",
     "@napi-rs/canvas": "^1.0.10",

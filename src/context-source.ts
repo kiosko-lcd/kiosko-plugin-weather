@@ -2,15 +2,19 @@
  * `weather/context`: the forecast that puts today in context, from Open-Meteo
  * (no key). Every quarter of an hour, the rain of the next two hours by
  * quarters, the next 24 hours (feels like, rain, UV, gusts) and today's and
- * tomorrow's highs and lows; once per place, ever, 30 years of the place's
- * daily highs and lows (1991–2020, Open-Meteo's historical archive), turned
- * into each day's normals and kept in the plugin's data folder: a few
- * kilobytes, asked once because it is a big question.
+ * tomorrow's highs and lows.
+ *
+ * `weather/normals`: once per place, ever, 30 years of the place's daily
+ * highs and lows (1991–2020, Open-Meteo's historical archive), turned into
+ * each day's normals and kept in the plugin's data folder: a few kilobytes,
+ * asked once because it is a big question. A source of its own, so it runs
+ * only while a widget compares with the normals (Today in context), not for
+ * the rain alone; the place is the one `weather/context` reads.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHttp, defineSource, HttpError, locationOptions, placeOf, PluginError, t, type HttpClient } from '@kiosko/sdk';
-import { archiveUrl, forecastUrl, normalOn, normalsOf, NORMALS_FROM, NORMALS_TO, parseForecast, roundPlace, type ArchiveAnswer, type ContextData, type ForecastAnswer, type NormalsTable } from './context.ts';
+import { archiveUrl, forecastUrl, normalsOf, NORMALS_FROM, NORMALS_TO, parseForecast, roundPlace, type ArchiveAnswer, type ContextData, type ForecastAnswer, type NormalsTable } from './context.ts';
 import { demoContext } from './context-demo.ts';
 import { L } from './i18n.ts';
 import { AGENT } from './version.ts';
@@ -26,6 +30,8 @@ export const http = { get: (): HttpClient => (shared ??= createHttp({ agent: AGE
 
 /** When the archive may be asked again, by place: after a failure, not before a while. */
 const archiveRest = new Map<string, number>();
+/** The normals read from the data folder, by file: not read again each time the forecast changes. */
+const known = new Map<string, NormalsTable>();
 
 interface KeptNormals {
   latitude: number;
@@ -58,8 +64,11 @@ function writeNormals(file: string, k: KeptNormals): void {
  */
 export async function normalsFor(dir: string, lat: number, lon: number, now: number, signal: AbortSignal | undefined, log: (m: string) => void): Promise<NormalsTable | undefined> {
   const file = normalsFile(dir, lat, lon);
-  const kept = readNormals(file);
-  if (kept) return kept;
+  const kept = known.get(file) ?? readNormals(file);
+  if (kept) {
+    known.set(file, kept);
+    return kept;
+  }
   const key = `${lat}|${lon}`;
   if ((archiveRest.get(key) ?? 0) > now) return undefined;
   try {
@@ -68,16 +77,22 @@ export async function normalsFor(dir: string, lat: number, lon: number, now: num
     const table = normalsOf(data);
     if (Object.keys(table).length < 360) throw new Error('the archive answered with too few days');
     writeNormals(file, { latitude: lat, longitude: lon, years: [NORMALS_FROM, NORMALS_TO], table });
+    known.set(file, table);
     return table;
   } catch (err) {
+    // Given up by Kiosko (the widget went away, the read took too long): not the archive's failure, nothing to wait for.
+    if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return undefined;
     archiveRest.set(key, err instanceof HttpError && err.retryAt ? Math.max(err.retryAt, now + 60_000) : now + ARCHIVE_RETRY_MS);
     log(`no normals yet: ${err instanceof Error ? err.message : String(err)}`);
     return undefined;
   }
 }
 
-/** Forgets the archive's rests (tests). */
-export const resetArchiveRest = () => archiveRest.clear();
+/** Forgets the archive's rests and the normals read (tests). */
+export const resetArchiveRest = () => {
+  archiveRest.clear();
+  known.clear();
+};
 
 export const NO_PLACE = L(
   'No place: set your location in Settings, or latitude and longitude in this source',
@@ -91,11 +106,11 @@ export const context = defineSource({
   id: 'context',
   name: L('Weather in context', 'El tiempo en contexto', 'Wetter im Zusammenhang', '天气参考', '天氣參考'),
   description: L(
-    'Today against the normal for the date (30 years of the place’s weather, asked once), the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key).',
-    'Hoy frente a lo normal para la fecha (30 años del tiempo del lugar, pedidos una sola vez), las próximas 24 horas para saber qué ponerse y el índice UV, y la lluvia de las próximas dos horas por cuartos de hora, de Open-Meteo (sin clave).',
-    'Heute im Vergleich zum Üblichen für das Datum (30 Jahre Wetter des Ortes, einmal abgefragt), die nächsten 24 Stunden für die Kleidung und den UV-Index, und der Regen der nächsten zwei Stunden in Viertelstunden, von Open-Meteo (kein Schlüssel).',
-    '今天与常年同期相比（该地 30 年的天气，只请求一次）、未来 24 小时的穿衣建议和紫外线指数，以及未来两小时每 15 分钟的降雨，来自 Open-Meteo（无需密钥）。',
-    '今天與常年同期相比（該地 30 年的天氣，只請求一次）、未來 24 小時的穿衣建議和紫外線指數，以及未來兩小時每 15 分鐘的降雨，來自 Open-Meteo（不需金鑰）。',
+    'Today’s highs and lows, the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key). Its place is also the one of the normals.',
+    'Las máximas y mínimas de hoy, las próximas 24 horas para saber qué ponerse y el índice UV, y la lluvia de las próximas dos horas por cuartos de hora, de Open-Meteo (sin clave). Su lugar es también el de lo normal.',
+    'Die Höchst- und Tiefstwerte von heute, die nächsten 24 Stunden für die Kleidung und den UV-Index, und der Regen der nächsten zwei Stunden in Viertelstunden, von Open-Meteo (kein Schlüssel). Sein Ort gilt auch für die Normalwerte.',
+    '今天的最高和最低气温、未来 24 小时的穿衣建议和紫外线指数，以及未来两小时每 15 分钟的降雨，来自 Open-Meteo（无需密钥）。常年值也使用这里的位置。',
+    '今天的最高和最低氣溫、未來 24 小時的穿衣建議和紫外線指數，以及未來兩小時每 15 分鐘的降雨，來自 Open-Meteo（不需金鑰）。常年值也使用這裡的位置。',
   ),
   options: t.object({
     units: t.enum(['metric', 'imperial'] as const, {
@@ -116,11 +131,6 @@ export const context = defineSource({
     const signal = ctx.signal;
     const { data: answer } = await http.get().json<ForecastAnswer>(forecastUrl(latitude, longitude), { signal, maxBytes: 256 * 1024 });
     const parsed = parseForecast(answer);
-    const table = await normalsFor(ctx.dataDir, latitude, longitude, ctx.now, signal, ctx.log);
-    if (table) for (const d of parsed.days) {
-      const normal = normalOn(table, d.date);
-      if (normal) d.normal = normal;
-    }
     return {
       place: place.name?.trim() || `${latitude.toFixed(1)}, ${longitude.toFixed(1)}`,
       latitude,
@@ -131,4 +141,39 @@ export const context = defineSource({
     };
   },
   demo: ({ now, locale }) => demoContext(now, locale),
+});
+
+export const NORMALS = 'weather/normals';
+
+/** The normals of the place `weather/context` reads; no table while the archive hasn't answered (or rests after a failure). */
+export interface NormalsData {
+  latitude?: number;
+  longitude?: number;
+  table?: NormalsTable;
+}
+
+export const normals = defineSource({
+  id: 'normals',
+  name: L('Normals for the date', 'Lo normal para la fecha', 'Normalwerte für das Datum', '常年同期值', '常年同期值'),
+  description: L(
+    'The place’s usual highs and lows for each date, from 30 years of its weather (1991–2020, Open-Meteo’s archive), asked once per place and kept. Only while a widget compares with them (Today in context). The place is the one set in Weather in context.',
+    'Las máximas y mínimas habituales del lugar para cada fecha, de 30 años de su tiempo (1991–2020, archivo de Open-Meteo), pedidos una vez por lugar y guardados. Solo mientras un widget compara con ellas (Hoy en contexto). El lugar es el de El tiempo en contexto.',
+    'Die üblichen Höchst- und Tiefstwerte des Ortes für jedes Datum, aus 30 Jahren seines Wetters (1991–2020, Archiv von Open-Meteo), einmal pro Ort abgefragt und gespeichert. Nur solange ein Widget damit vergleicht (Heute im Zusammenhang). Der Ort ist der von Wetter im Zusammenhang.',
+    '当地每个日期常见的最高和最低气温，取自其 30 年的天气（1991–2020，Open-Meteo 历史档案），每个地点只请求一次并保存。仅在有小组件与之比较时（今日参考）。位置与“天气参考”相同。',
+    '當地每個日期常見的最高和最低氣溫，取自其 30 年的天氣（1991–2020，Open-Meteo 歷史檔案），每個地點只請求一次並保存。僅在有小工具與之比較時（今日參考）。位置與「天氣參考」相同。',
+  ),
+  // The place comes from the forecast's data: read again whenever it changes.
+  sources: [CONTEXT],
+  intervalMs: 6 * 3_600_000,
+  timeoutMs: 60_000,
+  async read(ctx): Promise<NormalsData> {
+    const c = ctx.sources?.[CONTEXT] as ContextData | undefined;
+    // No forecast yet (or a Kiosko before 0.2.17, which doesn't pass it): nothing to compare with.
+    if (!c || typeof c.latitude !== 'number' || typeof c.longitude !== 'number') return {};
+    const { latitude, longitude } = c;
+    const table = await normalsFor(ctx.dataDir, latitude, longitude, ctx.now, ctx.signal, ctx.log);
+    return { latitude, longitude, ...(table ? { table } : {}) };
+  },
+  // The samples of Weather in context carry their own normals.
+  demo: () => ({}),
 });

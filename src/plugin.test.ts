@@ -27,12 +27,14 @@ test('the sun and the moon are worked out here: no network of their own, no sour
     assert.equal(w.sources, undefined, id);
     assert.equal(w.fetch, undefined, id);
   }
-  for (const id of ['today', 'rain']) {
+  // The rain alone never asks the 30 years: only Today in context reads the normals.
+  for (const [id, sources] of [['today', ['weather/context', 'weather/normals']], ['rain', ['weather/context']]] as const) {
     const w = plugin.widgets?.find((x) => x.id === id);
     assert.ok(w?.demo, id);
-    assert.deepEqual(w.sources, ['weather/context'], id);
+    assert.deepEqual(w.sources, sources, id);
   }
-  assert.deepEqual((plugin.sources ?? []).map((s) => s.id), ['current', 'context']);
+  assert.deepEqual((plugin.sources ?? []).map((s) => s.id), ['current', 'context', 'normals']);
+  assert.deepEqual(plugin.sources?.find((s) => s.id === 'normals')?.sources, ['weather/context']);
 });
 
 test('every text the person sees is in the five languages', () => {

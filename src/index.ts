@@ -15,14 +15,14 @@ import { fetchWeather, loadWeather, saveWeather, type Weather } from '@loksly/we
 import { definePlugin, defineSource, defineWidget, locationOptions, placeOf, PluginError, t, type Box } from '@kiosko/sdk';
 import { demoWeather } from './demo.ts';
 import { drawDays, drawHourly, drawMoon, drawNow, drawTiny, rule, type Painter } from './draw.ts';
-import { context } from './context-source.ts';
+import { context, normals } from './context-source.ts';
 import { moon } from './moon.ts';
 import { rain } from './rain.ts';
 import { sun } from './sun.ts';
 import { today } from './today.ts';
 import { VERSION } from './version.ts';
 
-export { context, demoWeather, moon, rain, sun, today };
+export { context, demoWeather, moon, normals, rain, sun, today };
 
 export const current = defineSource({
   id: 'current',
@@ -207,7 +207,9 @@ export default definePlugin({
   name: { en: 'Weather', es: 'El tiempo', de: 'Wetter', 'zh-Hant': '天氣', 'zh-Hans': '天气' },
   version: VERSION,
   languages: ['en', 'es', 'de', 'zh-Hant', 'zh-Hans'],
-  sdk: '^0.2.0',
+  sdk: '^0.2.17',
+  // weather/normals reads weather/context's place.
+  requires: ['source-deps'],
   permissions: { network: ['api.open-meteo.com', 'archive-api.open-meteo.com'] },
   resources: {
     // Measured: 10.5 MB with the samples, the five widgets together, painting under 1 % of a core (kiosko plugins check --resources);
@@ -226,6 +228,6 @@ export default definePlugin({
   author: 'Kiosko',
   license: 'MIT',
   icon: 'cloud-sun',
-  sources: [current, context],
+  sources: [current, context, normals],
   widgets: [forecast, today, rain, sun, moon],
 });

@@ -11,7 +11,8 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { HttpError, type HttpClient } from '@kiosko/sdk';
 import { archiveUrl, dayAt, dayFor, forecastUrl, normalOn, normalsOf, parseForecast, rainOutlook, roundPlace, uvBand, uvToday, verdictOf, wearFor, type ArchiveAnswer, type ContextData, type ForecastAnswer, type Hour, type Quarter } from './context.ts';
-import { ARCHIVE_RETRY_MS, context, http, resetArchiveRest } from './context-source.ts';
+import { ARCHIVE_RETRY_MS, CONTEXT, context, http, normals, resetArchiveRest, type NormalsData } from './context-source.ts';
+import { withNormals } from './today.ts';
 
 const fx = (n: string) => new URL(`fixtures/${n}`, import.meta.url);
 const forecast = (city: string): ForecastAnswer => JSON.parse(readFileSync(fx(`open-meteo-forecast-${city}-2026-12-07.json`), 'utf8'));
@@ -145,13 +146,14 @@ test('in the evening the day that matters is tomorrow', () => {
 });
 
 /** A fake Open-Meteo: answers the recorded forecast and archive, counts what it was asked, fails when told. */
-function fakeHttp(o: { archive?: 'ok' | 'fail' | 'rate' } = {}) {
+function fakeHttp(o: { archive?: 'ok' | 'fail' | 'rate' | 'abort' } = {}) {
   const asked: string[] = [];
   const client: HttpClient = {
     async json<T>(url: string) {
       asked.push(new URL(url).host);
       if (url.includes('archive-api')) {
         if (o.archive === 'fail') throw new HttpError('HTTP 500', { status: 500, url });
+        if (o.archive === 'abort') throw new DOMException('This operation was aborted', 'AbortError');
         if (o.archive === 'rate') throw new HttpError('HTTP 429', { status: 429, url, retryAt: recorded + 2 * HOUR });
         return { data: archive('madrid') as T, status: 200, fresh: true, headers: new Headers() };
       }
@@ -180,27 +182,41 @@ function sourceCtx(dataDir: string, now = recorded) {
   } as never;
 }
 
-test('the source: the archive asked once per place and kept; the normals on each day', async () => {
+/** The normals source's context: no options of its own, the forecast's data from its dependency. */
+function normalsCtx(dataDir: string, c: ContextData | undefined, now = recorded) {
+  return { ...(sourceCtx(dataDir, now) as object), options: {}, sources: { [CONTEXT]: c } } as never;
+}
+
+test('the sources: the forecast never asks the archive; the normals ask it once per place, keep it, and give each day its normal', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'weather-context-'));
   try {
     resetArchiveRest();
     const f = fakeHttp();
     http.set(f.client);
     const a = (await context.read!(sourceCtx(dir))) as ContextData;
-    assert.deepEqual(f.asked, ['api.open-meteo.com', 'archive-api.open-meteo.com']);
+    // The rain alone (no Today in context on any screen) asks only the forecast.
+    assert.deepEqual(f.asked, ['api.open-meteo.com']);
     assert.equal(a.place, 'Madrid');
     assert.deepEqual([a.latitude, a.longitude], [40.4, -3.7]);
-    assert.deepEqual(a.days[0]!.normal!.max, { mean: 10.5, p10: 7.6, p90: 13.7 });
-    assert.ok(a.days[1]!.normal);
-    // Again, and after a restart (a new client): the normals from the data folder.
-    await context.read!(sourceCtx(dir, recorded + 15 * 60_000));
-    http.set(fakeHttp().client);
+    assert.equal(a.days[0]!.normal, undefined);
+    // Nothing to compare with before the forecast: nothing asked.
+    assert.deepEqual(await normals.read!(normalsCtx(dir, undefined)), {});
+    const n = (await normals.read!(normalsCtx(dir, a))) as NormalsData;
+    assert.deepEqual(f.asked, ['api.open-meteo.com', 'archive-api.open-meteo.com']);
+    assert.deepEqual([n.latitude, n.longitude], [40.4, -3.7]);
+    const days = withNormals(a, n).days;
+    assert.deepEqual(days[0]!.normal!.max, { mean: 10.5, p10: 7.6, p90: 13.7 });
+    assert.ok(days[1]!.normal);
+    // Another place's normals are not this one's.
+    assert.equal(withNormals({ ...a, latitude: 41.4 }, n).days[0]!.normal, undefined);
+    // Again, and after a restart (a new client, nothing in memory): the normals from the data folder.
+    await normals.read!(normalsCtx(dir, a, recorded + 15 * 60_000));
     resetArchiveRest();
     const b = fakeHttp();
     http.set(b.client);
-    const again = (await context.read!(sourceCtx(dir, recorded + 30 * 60_000))) as ContextData;
-    assert.deepEqual(b.asked, ['api.open-meteo.com']);
-    assert.deepEqual(again.days[0]!.normal, a.days[0]!.normal);
+    const again = (await normals.read!(normalsCtx(dir, a, recorded + 30 * 60_000))) as NormalsData;
+    assert.deepEqual(b.asked, []);
+    assert.deepEqual(withNormals(a, again).days[0]!.normal, days[0]!.normal);
     const kept = JSON.parse(readFileSync(join(dir, 'normals-40.4_-3.7.json'), 'utf8'));
     assert.deepEqual(kept.years, [1991, 2020]);
     assert.ok(JSON.stringify(kept).length < 30_000, 'a few kilobytes');
@@ -210,28 +226,35 @@ test('the source: the archive asked once per place and kept; the normals on each
   }
 });
 
-test('the source: without the archive the rest works, and it is not asked again for hours (or as long as it says)', async () => {
+test('the normals: without the archive the card works, and it is not asked again for hours (or as long as it says); a read given up is no failure', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'weather-context-'));
   try {
     resetArchiveRest();
     const f = fakeHttp({ archive: 'fail' });
     http.set(f.client);
     const a = (await context.read!(sourceCtx(dir))) as ContextData;
-    assert.equal(a.days[0]!.normal, undefined);
     assert.equal(a.quarters.length, 10);
-    await context.read!(sourceCtx(dir, recorded + ARCHIVE_RETRY_MS - 60_000));
+    assert.deepEqual(await normals.read!(normalsCtx(dir, a)), { latitude: 40.4, longitude: -3.7 });
+    await normals.read!(normalsCtx(dir, a, recorded + ARCHIVE_RETRY_MS - 60_000));
     assert.deepEqual(f.asked.filter((h) => h.startsWith('archive')).length, 1);
-    await context.read!(sourceCtx(dir, recorded + ARCHIVE_RETRY_MS + 60_000));
+    await normals.read!(normalsCtx(dir, a, recorded + ARCHIVE_RETRY_MS + 60_000));
     assert.deepEqual(f.asked.filter((h) => h.startsWith('archive')).length, 2);
     // Rate-limited: back when it says.
     resetArchiveRest();
     const r = fakeHttp({ archive: 'rate' });
     http.set(r.client);
-    await context.read!(sourceCtx(dir));
-    await context.read!(sourceCtx(dir, recorded + HOUR));
+    await normals.read!(normalsCtx(dir, a));
+    await normals.read!(normalsCtx(dir, a, recorded + HOUR));
     assert.equal(r.asked.filter((h) => h.startsWith('archive')).length, 1);
-    await context.read!(sourceCtx(dir, recorded + 2 * HOUR + 60_000));
+    await normals.read!(normalsCtx(dir, a, recorded + 2 * HOUR + 60_000));
     assert.equal(r.asked.filter((h) => h.startsWith('archive')).length, 2);
+    // Given up by Kiosko (the widget went away, too slow): asked again at the next read, not six hours later.
+    resetArchiveRest();
+    const g = fakeHttp({ archive: 'abort' });
+    http.set(g.client);
+    await normals.read!(normalsCtx(dir, a));
+    await normals.read!(normalsCtx(dir, a, recorded + 60_000));
+    assert.equal(g.asked.filter((h) => h.startsWith('archive')).length, 2);
   } finally {
     http.set(undefined);
     rmSync(dir, { recursive: true, force: true });
