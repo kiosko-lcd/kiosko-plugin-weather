@@ -1,7 +1,7 @@
 {
   "name": "kiosko-plugin-weather",
-  "version": "0.2.3",
-  "description": "Weather from Open-Meteo (no API key) as a shared source, and a forecast card: now, the next hours and days, and the moon.",
+  "version": "0.3.0",
+  "description": "Weather from Open-Meteo (no API key) as a shared source, a forecast card, today in context (normal for the date, what to wear, rain in the next two hours, UV), and the sun and the moon worked out locally.",
   "type": "module",
   "license": "MIT",
   "author": "Loksly <info@kioskolcd.dev> (https://kioskolcd.dev)",
@@ -29,7 +29,10 @@
   "kiosko": {
     "plugin": "./dist/index.js",
     "id": "weather",
-    "sdk": "^0.2.0",
+    "sdk": "^0.2.17",
+    "requires": [
+      "source-deps"
+    ],
     "languages": [
       "en",
       "es",
@@ -44,7 +47,8 @@
     "docs",
     "kiosko-manifest.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=22.18"
@@ -56,10 +60,10 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@kiosko/sdk": "^0.2.0"
+    "@kiosko/sdk": "^0.2.17"
   },
   "devDependencies": {
-    "@kiosko/sdk": "^0.2.1",
+    "@kiosko/sdk": "^0.2.17",
     "@loksly/lcd-canvas-kit": "^0.2.0",
     "@loksly/weather-astro": "^0.2.0",
     "@napi-rs/canvas": "^1.0.10",

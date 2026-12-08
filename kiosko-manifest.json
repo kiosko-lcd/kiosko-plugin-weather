@@ -9,20 +9,20 @@
     "zh-Hant": "天氣",
     "zh-Hans": "天气"
   },
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": {
-    "en": "Weather from Open-Meteo, shared with every widget, and a forecast card.",
-    "es": "El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión.",
-    "de": "Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte.",
-    "zh-Hant": "來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片。",
-    "zh-Hans": "来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片。"
+    "en": "Weather from Open-Meteo, shared with every widget, and a forecast card; today in context (normal for the date? what to wear, rain in the next two hours, UV); the sun and the moon, worked out on this computer.",
+    "es": "El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión; hoy en contexto (¿normal para la fecha?, qué ponerse, lluvia en las próximas dos horas, UV); el sol y la luna, calculados en este equipo.",
+    "de": "Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte; heute im Zusammenhang (normal für das Datum? was anziehen, Regen in den nächsten zwei Stunden, UV); Sonne und Mond, auf diesem Rechner berechnet.",
+    "zh-Hant": "來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片；今日參考（與常年同期相比、穿什麼、未來兩小時降雨、紫外線）；太陽和月亮則在本機計算。",
+    "zh-Hans": "来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片；今日参考（与常年同期相比、穿什么、未来两小时降雨、紫外线）；太阳和月亮则在本机计算。"
   },
   "author": "Kiosko",
   "license": "MIT",
   "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-weather#readme",
   "repository": "https://github.com/kiosko-lcd/kiosko-plugin-weather.git",
   "icon": "cloud-sun",
-  "sdk": "^0.2.0",
+  "sdk": "^0.2.17",
   "platforms": [
     "linux",
     "darwin",
@@ -42,15 +42,43 @@
     "weather",
     "tiempo",
     "forecast",
-    "moon"
+    "moon",
+    "normal",
+    "climate",
+    "what to wear",
+    "uv index",
+    "qué ponerse",
+    "rain",
+    "nowcast",
+    "umbrella",
+    "lluvia",
+    "paraguas",
+    "sun",
+    "sunrise",
+    "sunset",
+    "golden hour",
+    "daylight",
+    "solstice",
+    "sol",
+    "amanecer",
+    "moon phase",
+    "moonrise",
+    "full moon",
+    "luna",
+    "fase lunar"
   ],
   "permissions": {
     "network": [
-      "api.open-meteo.com"
+      "api.open-meteo.com",
+      "archive-api.open-meteo.com"
     ]
   },
   "riskyOptions": [],
   "requires": [],
+  "capabilities": [
+    "source-deps"
+  ],
+  "kiosko": "0.2.17",
   "optional": [],
   "widgets": [
     {
@@ -225,6 +253,520 @@
       "screenshot": "docs/forecast.png",
       "animated": false,
       "urgent": false
+    },
+    {
+      "type": "weather/today",
+      "name": {
+        "en": "Today in context",
+        "es": "Hoy en contexto",
+        "de": "Heute im Zusammenhang",
+        "zh-Hans": "今日参考",
+        "zh-Hant": "今日參考"
+      },
+      "description": {
+        "en": "Is today normal for the date? The high against 30 years of the place’s weather, what to wear for the next twelve hours, and the UV index when it matters. From Open-Meteo.",
+        "es": "¿Es normal para la fecha? La máxima frente a 30 años del tiempo del lugar, qué ponerse para las próximas doce horas y el índice UV cuando importa. De Open-Meteo.",
+        "de": "Ist heute normal für das Datum? Die Höchsttemperatur im Vergleich zu 30 Jahren Wetter am Ort, was man die nächsten zwölf Stunden anzieht, und der UV-Index, wenn er zählt. Von Open-Meteo.",
+        "zh-Hans": "今天正常吗？将最高气温与当地 30 年的天气相比，给出未来十二小时的穿衣建议，并在需要时显示紫外线指数。来自 Open-Meteo。",
+        "zh-Hant": "今天正常嗎？將最高氣溫與當地 30 年的天氣相比，給出未來十二小時的穿衣建議，並在需要時顯示紫外線指數。來自 Open-Meteo。"
+      },
+      "icon": "thermometer",
+      "category": "info",
+      "tags": [
+        "weather",
+        "normal",
+        "climate",
+        "what to wear",
+        "uv index",
+        "tiempo",
+        "qué ponerse"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 70
+        },
+        "preferred": {
+          "w": 320,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "weather/context",
+        "weather/normals"
+      ],
+      "options": {
+        "default": {
+          "showWear": true,
+          "showUv": true
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showWear": {
+            "title": "What to wear",
+            "description": "For the next twelve hours, by how cold it will feel.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "What to wear",
+                "es": "Qué ponerse",
+                "de": "Was anziehen",
+                "zh-Hans": "穿什么",
+                "zh-Hant": "穿什麼"
+              },
+              "help": {
+                "en": "For the next twelve hours, by how cold it will feel.",
+                "es": "Para las próximas doce horas, según la sensación térmica.",
+                "de": "Für die nächsten zwölf Stunden, nach der gefühlten Temperatur.",
+                "zh-Hans": "根据未来十二小时的体感温度。",
+                "zh-Hant": "依未來十二小時的體感溫度。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showUv": {
+            "title": "UV index",
+            "description": "Only when it reaches 3 today, when protection starts to matter.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "UV index",
+                "es": "Índice UV",
+                "de": "UV-Index",
+                "zh-Hans": "紫外线指数",
+                "zh-Hant": "紫外線指數"
+              },
+              "help": {
+                "en": "Only when it reaches 3 today, when protection starts to matter.",
+                "es": "Solo si hoy llega a 3, cuando empieza a hacer falta protegerse.",
+                "de": "Nur wenn er heute 3 erreicht, ab da braucht es Schutz.",
+                "zh-Hans": "仅在今天达到 3 时显示，此时开始需要防护。",
+                "zh-Hant": "僅在今天達到 3 時顯示，此時開始需要防護。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/today.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "weather/rain",
+      "name": {
+        "en": "Rain in the next two hours",
+        "es": "Lluvia en las próximas dos horas",
+        "de": "Regen in den nächsten zwei Stunden",
+        "zh-Hans": "未来两小时降雨",
+        "zh-Hant": "未來兩小時降雨"
+      },
+      "description": {
+        "en": "Whether it will rain in the next two hours, from when and until when, and how hard, quarter by quarter. Quiet when it will not. From Open-Meteo.",
+        "es": "Si va a llover en las próximas dos horas, desde cuándo y hasta cuándo, y cuánto, cuarto de hora a cuarto de hora. Callado si no va a llover. De Open-Meteo.",
+        "de": "Ob es in den nächsten zwei Stunden regnet, ab wann und bis wann, und wie stark, Viertelstunde für Viertelstunde. Still, wenn nicht. Von Open-Meteo.",
+        "zh-Hans": "未来两小时是否下雨、何时开始和结束、雨势大小，每 15 分钟一格。不下雨时保持安静。来自 Open-Meteo。",
+        "zh-Hant": "未來兩小時是否下雨、何時開始和結束、雨勢大小，每 15 分鐘一格。不下雨時保持安靜。來自 Open-Meteo。"
+      },
+      "icon": "umbrella",
+      "category": "info",
+      "tags": [
+        "rain",
+        "nowcast",
+        "umbrella",
+        "lluvia",
+        "paraguas"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 60
+        },
+        "preferred": {
+          "w": 320,
+          "h": 200
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "weather/context"
+      ],
+      "options": {
+        "default": {
+          "onlyWhenRaining": false
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "onlyWhenRaining": {
+            "title": "Only when it will rain",
+            "description": "Hidden while the next two hours are dry: the tile goes to the other widgets.",
+            "default": false,
+            "x-ui": {
+              "label": {
+                "en": "Only when it will rain",
+                "es": "Solo si va a llover",
+                "de": "Nur wenn es regnet",
+                "zh-Hans": "仅在将要下雨时显示",
+                "zh-Hant": "僅在將要下雨時顯示"
+              },
+              "help": {
+                "en": "Hidden while the next two hours are dry: the tile goes to the other widgets.",
+                "es": "Oculto mientras las próximas dos horas estén secas: la tesela pasa a los demás widgets.",
+                "de": "Ausgeblendet, solange die nächsten zwei Stunden trocken sind: die Kachel gehört dann den anderen Widgets.",
+                "zh-Hans": "未来两小时无雨时隐藏，格子留给其他小组件。",
+                "zh-Hant": "未來兩小時無雨時隱藏，格子留給其他小工具。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/rain.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "weather/sun",
+      "name": {
+        "en": "Sun",
+        "es": "Sol",
+        "de": "Sonne",
+        "zh-Hans": "太阳",
+        "zh-Hant": "太陽"
+      },
+      "description": {
+        "en": "The sun’s day at your place: its arc from midnight to midnight with the golden hours and where it is now, sunrise and sunset big, how long until the next one, and the length of the day against yesterday and the last solstice. Worked out on this computer, no internet.",
+        "es": "El día del sol en tu lugar: su arco de medianoche a medianoche con las horas doradas y dónde está ahora, la salida y la puesta en grande, cuánto falta para la próxima, y la duración del día frente a ayer y al último solsticio. Calculado en este equipo, sin internet.",
+        "de": "Der Tag der Sonne an deinem Ort: ihr Bogen von Mitternacht zu Mitternacht mit den goldenen Stunden und wo sie gerade steht, Auf- und Untergang groß, wie lange bis zum nächsten, und die Tageslänge im Vergleich zu gestern und zur letzten Sonnenwende. Auf diesem Rechner berechnet, ohne Internet.",
+        "zh-Hans": "你所在地的太阳：从午夜到午夜的太阳弧线，标出黄金时刻和此刻位置；大字显示日出和日落、距离下一次的时间，以及与昨天和上一个至日相比的白昼长度。在本机计算，无需联网。",
+        "zh-Hant": "你所在地的太陽：從午夜到午夜的太陽弧線，標出黃金時刻和此刻位置；大字顯示日出和日落、距離下一次的時間，以及與昨天和上一個至日相比的白晝長度。在本機計算，無需連網。"
+      },
+      "icon": "sunrise",
+      "category": "info",
+      "tags": [
+        "sun",
+        "sunrise",
+        "sunset",
+        "golden hour",
+        "daylight",
+        "solstice",
+        "sol",
+        "amanecer"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 70
+        },
+        "preferred": {
+          "w": 320,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [],
+      "options": {
+        "default": {
+          "showGolden": true,
+          "showDaylight": true,
+          "latitude": 0,
+          "longitude": 0,
+          "placeName": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showGolden": {
+            "title": "Golden hours",
+            "description": "The sun low and warm, from 6° above the horizon to 4° below: on the arc in amber, and the next one in a line.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Golden hours",
+                "es": "Horas doradas",
+                "de": "Goldene Stunden",
+                "zh-Hans": "黄金时刻",
+                "zh-Hant": "黃金時刻"
+              },
+              "help": {
+                "en": "The sun low and warm, from 6° above the horizon to 4° below: on the arc in amber, and the next one in a line.",
+                "es": "El sol bajo y cálido, de 6° sobre el horizonte a 4° por debajo: en el arco en ámbar, y la próxima en una línea.",
+                "de": "Die Sonne tief und warm, von 6° über bis 4° unter dem Horizont: auf dem Bogen in Bernstein, die nächste in einer Zeile.",
+                "zh-Hans": "太阳低垂、光线温暖的时段（地平线以上 6° 到以下 4°）：在弧线上以琥珀色标出，并在一行中显示下一次。",
+                "zh-Hant": "太陽低垂、光線溫暖的時段（地平線以上 6° 到以下 4°）：在弧線上以琥珀色標出，並在一行中顯示下一次。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showDaylight": {
+            "title": "Length of the day",
+            "description": "How long the sun is up, and the light gained or lost since yesterday and since the last solstice.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Length of the day",
+                "es": "Duración del día",
+                "de": "Tageslänge",
+                "zh-Hans": "白昼长度",
+                "zh-Hant": "白晝長度"
+              },
+              "help": {
+                "en": "How long the sun is up, and the light gained or lost since yesterday and since the last solstice.",
+                "es": "Cuánto está el sol arriba, y la luz ganada o perdida desde ayer y desde el último solsticio.",
+                "de": "Wie lange die Sonne oben ist, und das Licht, das seit gestern und seit der letzten Sonnenwende hinzugekommen oder verloren gegangen ist.",
+                "zh-Hans": "太阳在天上的时长，以及与昨天和上一个至日相比增加或减少的日照。",
+                "zh-Hant": "太陽在天上的時長，以及與昨天和上一個至日相比增加或減少的日照。"
+              }
+            },
+            "type": "boolean"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "description": "Leave latitude and longitude at 0 to use the place in Settings.",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Latitude",
+                "es": "Latitud",
+                "de": "Breitengrad",
+                "zh-Hant": "緯度",
+                "zh-Hans": "纬度"
+              },
+              "help": {
+                "en": "Leave latitude and longitude at 0 to use the place in Settings.",
+                "es": "Con latitud y longitud a 0 se usa el lugar de los ajustes.",
+                "de": "Breiten- und Längengrad auf 0 lassen, um den Ort aus den Einstellungen zu verwenden.",
+                "zh-Hant": "緯度和經度保持 0 即使用設定中的地點。",
+                "zh-Hans": "纬度和经度保持为 0 时使用设置中的地点。"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "title": "Longitude",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Longitude",
+                "es": "Longitud",
+                "de": "Längengrad",
+                "zh-Hant": "經度",
+                "zh-Hans": "经度"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "placeName": {
+            "title": "Place name",
+            "description": "Empty: the one in Settings.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Place name",
+                "es": "Nombre del lugar",
+                "de": "Ortsname",
+                "zh-Hant": "地點名稱",
+                "zh-Hans": "地点名称"
+              },
+              "help": {
+                "en": "Empty: the one in Settings.",
+                "es": "Vacío: el de los ajustes.",
+                "de": "Leer: der aus den Einstellungen.",
+                "zh-Hant": "留空：使用設定中的地點。",
+                "zh-Hans": "留空：使用设置中的地点。"
+              },
+              "advanced": true,
+              "placeholder": "Madrid"
+            },
+            "type": "string"
+          }
+        }
+      },
+      "screenshot": "docs/sun.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "weather/moon",
+      "name": {
+        "en": "Moon",
+        "es": "Luna",
+        "de": "Mond",
+        "zh-Hans": "月亮",
+        "zh-Hant": "月亮"
+      },
+      "description": {
+        "en": "The moon at your place: its phase as it looks, how much is lit, when it next rises and sets, and the dates of the next new, first quarter, full and last quarter. Worked out on this computer, no internet.",
+        "es": "La luna en tu lugar: su fase tal como se ve, cuánto está iluminada, cuándo sale y se pone, y las fechas de la próxima luna nueva, cuarto creciente, luna llena y cuarto menguante. Calculado en este equipo, sin internet.",
+        "de": "Der Mond an deinem Ort: seine Phase, wie sie aussieht, wie viel beleuchtet ist, wann er als Nächstes auf- und untergeht, und die Daten von Neumond, erstem Viertel, Vollmond und letztem Viertel. Auf diesem Rechner berechnet, ohne Internet.",
+        "zh-Hans": "你所在地的月亮：所见的月相、照亮比例、下一次月出和月落时间，以及接下来新月、上弦月、满月和下弦月的日期。在本机计算，无需联网。",
+        "zh-Hant": "你所在地的月亮：所見的月相、照亮比例、下一次月出和月落時間，以及接下來新月、上弦月、滿月和下弦月的日期。在本機計算，無需連網。"
+      },
+      "icon": "moon",
+      "category": "info",
+      "tags": [
+        "moon",
+        "moon phase",
+        "moonrise",
+        "full moon",
+        "luna",
+        "fase lunar"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 70
+        },
+        "preferred": {
+          "w": 320,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [],
+      "options": {
+        "default": {
+          "showRiseSet": true,
+          "showPhases": true,
+          "latitude": 0,
+          "longitude": 0,
+          "placeName": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "showRiseSet": {
+            "title": "Moonrise and moonset",
+            "description": "The next of each, at your place.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Moonrise and moonset",
+                "es": "Salida y puesta de la luna",
+                "de": "Mondaufgang und -untergang",
+                "zh-Hans": "月出和月落",
+                "zh-Hant": "月出和月落"
+              },
+              "help": {
+                "en": "The next of each, at your place.",
+                "es": "La próxima de cada una, en tu lugar.",
+                "de": "Jeweils der nächste, an deinem Ort.",
+                "zh-Hans": "你所在地的下一次月出和月落。",
+                "zh-Hant": "你所在地的下一次月出和月落。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showPhases": {
+            "title": "Next phases",
+            "description": "New moon, first quarter, full moon and last quarter, with their dates.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Next phases",
+                "es": "Próximas fases",
+                "de": "Nächste Phasen",
+                "zh-Hans": "接下来的月相",
+                "zh-Hant": "接下來的月相"
+              },
+              "help": {
+                "en": "New moon, first quarter, full moon and last quarter, with their dates.",
+                "es": "Luna nueva, cuarto creciente, luna llena y cuarto menguante, con sus fechas.",
+                "de": "Neumond, erstes Viertel, Vollmond und letztes Viertel, mit ihren Daten.",
+                "zh-Hans": "新月、上弦月、满月和下弦月及其日期。",
+                "zh-Hant": "新月、上弦月、滿月和下弦月及其日期。"
+              }
+            },
+            "type": "boolean"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "description": "Leave latitude and longitude at 0 to use the place in Settings.",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Latitude",
+                "es": "Latitud",
+                "de": "Breitengrad",
+                "zh-Hant": "緯度",
+                "zh-Hans": "纬度"
+              },
+              "help": {
+                "en": "Leave latitude and longitude at 0 to use the place in Settings.",
+                "es": "Con latitud y longitud a 0 se usa el lugar de los ajustes.",
+                "de": "Breiten- und Längengrad auf 0 lassen, um den Ort aus den Einstellungen zu verwenden.",
+                "zh-Hant": "緯度和經度保持 0 即使用設定中的地點。",
+                "zh-Hans": "纬度和经度保持为 0 时使用设置中的地点。"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "title": "Longitude",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Longitude",
+                "es": "Longitud",
+                "de": "Längengrad",
+                "zh-Hant": "經度",
+                "zh-Hans": "经度"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "placeName": {
+            "title": "Place name",
+            "description": "Empty: the one in Settings.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Place name",
+                "es": "Nombre del lugar",
+                "de": "Ortsname",
+                "zh-Hant": "地點名稱",
+                "zh-Hans": "地点名称"
+              },
+              "help": {
+                "en": "Empty: the one in Settings.",
+                "es": "Vacío: el de los ajustes.",
+                "de": "Leer: der aus den Einstellungen.",
+                "zh-Hant": "留空：使用設定中的地點。",
+                "zh-Hans": "留空：使用设置中的地点。"
+              },
+              "advanced": true,
+              "placeholder": "Madrid"
+            },
+            "type": "string"
+          }
+        }
+      },
+      "screenshot": "docs/moon.png",
+      "animated": false,
+      "urgent": false
     }
   ],
   "sources": [
@@ -362,6 +904,164 @@
           }
         }
       }
+    },
+    {
+      "type": "weather/context",
+      "name": {
+        "en": "Weather in context",
+        "es": "El tiempo en contexto",
+        "de": "Wetter im Zusammenhang",
+        "zh-Hans": "天气参考",
+        "zh-Hant": "天氣參考"
+      },
+      "description": {
+        "en": "Today’s highs and lows, the next 24 hours for what to wear and the UV index, and the rain of the next two hours by quarters, from Open-Meteo (no key). Its place is also the one of the normals.",
+        "es": "Las máximas y mínimas de hoy, las próximas 24 horas para saber qué ponerse y el índice UV, y la lluvia de las próximas dos horas por cuartos de hora, de Open-Meteo (sin clave). Su lugar es también el de lo normal.",
+        "de": "Die Höchst- und Tiefstwerte von heute, die nächsten 24 Stunden für die Kleidung und den UV-Index, und der Regen der nächsten zwei Stunden in Viertelstunden, von Open-Meteo (kein Schlüssel). Sein Ort gilt auch für die Normalwerte.",
+        "zh-Hans": "今天的最高和最低气温、未来 24 小时的穿衣建议和紫外线指数，以及未来两小时每 15 分钟的降雨，来自 Open-Meteo（无需密钥）。常年值也使用这里的位置。",
+        "zh-Hant": "今天的最高和最低氣溫、未來 24 小時的穿衣建議和紫外線指數，以及未來兩小時每 15 分鐘的降雨，來自 Open-Meteo（不需金鑰）。常年值也使用這裡的位置。"
+      },
+      "polled": true,
+      "intervalMs": 900000,
+      "options": {
+        "default": {
+          "units": "metric",
+          "latitude": 0,
+          "longitude": 0,
+          "placeName": ""
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "units": {
+            "title": "Units",
+            "default": "metric",
+            "x-ui": {
+              "label": {
+                "en": "Units",
+                "es": "Unidades",
+                "de": "Einheiten",
+                "zh-Hans": "单位",
+                "zh-Hant": "單位"
+              },
+              "labels": {
+                "metric": {
+                  "en": "Metric (°C)",
+                  "es": "Métricas (°C)",
+                  "de": "Metrisch (°C)",
+                  "zh-Hans": "公制（°C）",
+                  "zh-Hant": "公制（°C）"
+                },
+                "imperial": {
+                  "en": "Imperial (°F)",
+                  "es": "Imperiales (°F)",
+                  "de": "Imperial (°F)",
+                  "zh-Hans": "英制（°F）",
+                  "zh-Hant": "英制（°F）"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "metric",
+              "imperial"
+            ]
+          },
+          "latitude": {
+            "title": "Latitude",
+            "description": "Leave latitude and longitude at 0 to use the place in Settings.",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Latitude",
+                "es": "Latitud",
+                "de": "Breitengrad",
+                "zh-Hant": "緯度",
+                "zh-Hans": "纬度"
+              },
+              "help": {
+                "en": "Leave latitude and longitude at 0 to use the place in Settings.",
+                "es": "Con latitud y longitud a 0 se usa el lugar de los ajustes.",
+                "de": "Breiten- und Längengrad auf 0 lassen, um den Ort aus den Einstellungen zu verwenden.",
+                "zh-Hant": "緯度和經度保持 0 即使用設定中的地點。",
+                "zh-Hans": "纬度和经度保持为 0 时使用设置中的地点。"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "title": "Longitude",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Longitude",
+                "es": "Longitud",
+                "de": "Längengrad",
+                "zh-Hant": "經度",
+                "zh-Hans": "经度"
+              },
+              "advanced": true,
+              "unit": "°",
+              "step": 0.0001
+            },
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "placeName": {
+            "title": "Place name",
+            "description": "Empty: the one in Settings.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Place name",
+                "es": "Nombre del lugar",
+                "de": "Ortsname",
+                "zh-Hant": "地點名稱",
+                "zh-Hans": "地点名称"
+              },
+              "help": {
+                "en": "Empty: the one in Settings.",
+                "es": "Vacío: el de los ajustes.",
+                "de": "Leer: der aus den Einstellungen.",
+                "zh-Hant": "留空：使用設定中的地點。",
+                "zh-Hans": "留空：使用设置中的地点。"
+              },
+              "advanced": true,
+              "placeholder": "Madrid"
+            },
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "type": "weather/normals",
+      "name": {
+        "en": "Normals for the date",
+        "es": "Lo normal para la fecha",
+        "de": "Normalwerte für das Datum",
+        "zh-Hans": "常年同期值",
+        "zh-Hant": "常年同期值"
+      },
+      "description": {
+        "en": "The place’s usual highs and lows for each date, from 30 years of its weather (1991–2020, Open-Meteo’s archive), asked once per place and kept. Only while a widget compares with them (Today in context). The place is the one set in Weather in context.",
+        "es": "Las máximas y mínimas habituales del lugar para cada fecha, de 30 años de su tiempo (1991–2020, archivo de Open-Meteo), pedidos una vez por lugar y guardados. Solo mientras un widget compara con ellas (Hoy en contexto). El lugar es el de El tiempo en contexto.",
+        "de": "Die üblichen Höchst- und Tiefstwerte des Ortes für jedes Datum, aus 30 Jahren seines Wetters (1991–2020, Archiv von Open-Meteo), einmal pro Ort abgefragt und gespeichert. Nur solange ein Widget damit vergleicht (Heute im Zusammenhang). Der Ort ist der von Wetter im Zusammenhang.",
+        "zh-Hans": "当地每个日期常见的最高和最低气温，取自其 30 年的天气（1991–2020，Open-Meteo 历史档案），每个地点只请求一次并保存。仅在有小组件与之比较时（今日参考）。位置与“天气参考”相同。",
+        "zh-Hant": "當地每個日期常見的最高和最低氣溫，取自其 30 年的天氣（1991–2020，Open-Meteo 歷史檔案），每個地點只請求一次並保存。僅在有小工具與之比較時（今日參考）。位置與「天氣參考」相同。"
+      },
+      "polled": true,
+      "intervalMs": 21600000,
+      "reads": [
+        "weather/context"
+      ],
+      "options": null
     }
   ],
   "interludes": [],
@@ -369,5 +1069,16 @@
   "support": {
     "issues": "https://github.com/kiosko-lcd/kiosko-plugin-weather/issues",
     "docs": "https://github.com/kiosko-lcd/kiosko-plugin-weather#readme"
+  },
+  "resources": {
+    "memoryMb": 20,
+    "cpu": "low",
+    "note": {
+      "en": "Once per place, reading 30 years of its weather for the normals holds a few MB more for a moment.",
+      "es": "Una vez por lugar, leer 30 años de su tiempo para lo normal ocupa unos MB más durante un momento.",
+      "de": "Einmal pro Ort braucht das Lesen von 30 Jahren Wetter für die Normalwerte kurz ein paar MB mehr.",
+      "zh-Hans": "每个地点只需一次：读取 30 年的天气以计算常年值时，会短暂多占用几 MB。",
+      "zh-Hant": "每個地點只需一次：讀取 30 年的天氣以計算常年值時，會短暫多占用幾 MB。"
+    }
   }
 }

@@ -1,7 +1,10 @@
 /**
  * The weather: one shared source (Open-Meteo, no API key) that any widget can
  * ask for as `weather/current` (the cats' window, the news corner…), and a
- * forecast card that adapts to its tile.
+ * forecast card that adapts to its tile. Today in context (`today.ts`,
+ * `rain.ts`) reads its own source, `weather/context` (context-source.ts).
+ * The sun and the moon (`sun.ts`, `moon.ts`) need no source: they are
+ * worked out here, from the place.
  *
  * The source keeps its last good reading on disk: an outage of the network
  * shouldn't blank the panel, and a restart shouldn't wait for the first read.
@@ -12,8 +15,14 @@ import { fetchWeather, loadWeather, saveWeather, type Weather } from '@loksly/we
 import { definePlugin, defineSource, defineWidget, locationOptions, placeOf, PluginError, t, type Box } from '@kiosko/sdk';
 import { demoWeather } from './demo.ts';
 import { drawDays, drawHourly, drawMoon, drawNow, drawTiny, rule, type Painter } from './draw.ts';
+import { context, normals } from './context-source.ts';
+import { moon } from './moon.ts';
+import { rain } from './rain.ts';
+import { sun } from './sun.ts';
+import { today } from './today.ts';
+import { VERSION } from './version.ts';
 
-export { demoWeather };
+export { context, demoWeather, moon, normals, rain, sun, today };
 
 export const current = defineSource({
   id: 'current',
@@ -196,14 +205,29 @@ export function hoursToShow(w: Pick<Weather, 'hours'>, ahead: number, step: numb
 export default definePlugin({
   id: 'weather',
   name: { en: 'Weather', es: 'El tiempo', de: 'Wetter', 'zh-Hant': '天氣', 'zh-Hans': '天气' },
-  version: '0.2.3',
+  version: VERSION,
   languages: ['en', 'es', 'de', 'zh-Hant', 'zh-Hans'],
-  sdk: '^0.2.0',
-  permissions: { network: ['api.open-meteo.com'] },
-  description: { en: 'Weather from Open-Meteo, shared with every widget, and a forecast card.', es: 'El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión.', de: 'Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte.', 'zh-Hant': '來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片。', 'zh-Hans': '来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片。' },
+  sdk: '^0.2.17',
+  // weather/normals reads weather/context's place.
+  requires: ['source-deps'],
+  permissions: { network: ['api.open-meteo.com', 'archive-api.open-meteo.com'] },
+  resources: {
+    // Measured: 10.5 MB with the samples, the five widgets together, painting under 1 % of a core (kiosko plugins check --resources);
+    // reading the 30 years of a place once (some 250 kB) holds a few MB more for a moment.
+    memoryMb: 20,
+    cpu: 'low',
+    note: {
+      en: 'Once per place, reading 30 years of its weather for the normals holds a few MB more for a moment.',
+      es: 'Una vez por lugar, leer 30 años de su tiempo para lo normal ocupa unos MB más durante un momento.',
+      de: 'Einmal pro Ort braucht das Lesen von 30 Jahren Wetter für die Normalwerte kurz ein paar MB mehr.',
+      'zh-Hans': '每个地点只需一次：读取 30 年的天气以计算常年值时，会短暂多占用几 MB。',
+      'zh-Hant': '每個地點只需一次：讀取 30 年的天氣以計算常年值時，會短暫多占用幾 MB。',
+    },
+  },
+  description: { en: 'Weather from Open-Meteo, shared with every widget, and a forecast card; today in context (normal for the date? what to wear, rain in the next two hours, UV); the sun and the moon, worked out on this computer.', es: 'El tiempo de Open-Meteo, compartido con todos los widgets, y una tarjeta de previsión; hoy en contexto (¿normal para la fecha?, qué ponerse, lluvia en las próximas dos horas, UV); el sol y la luna, calculados en este equipo.', de: 'Wetter von Open-Meteo, geteilt mit allen Widgets, und eine Vorhersagekarte; heute im Zusammenhang (normal für das Datum? was anziehen, Regen in den nächsten zwei Stunden, UV); Sonne und Mond, auf diesem Rechner berechnet.', 'zh-Hant': '來自 Open-Meteo 的天氣，供所有小工具共用，另附一張預報卡片；今日參考（與常年同期相比、穿什麼、未來兩小時降雨、紫外線）；太陽和月亮則在本機計算。', 'zh-Hans': '来自 Open-Meteo 的天气，供所有小组件共享，另附一张预报卡片；今日参考（与常年同期相比、穿什么、未来两小时降雨、紫外线）；太阳和月亮则在本机计算。' },
   author: 'Kiosko',
   license: 'MIT',
   icon: 'cloud-sun',
-  sources: [current],
-  widgets: [forecast],
+  sources: [current, context, normals],
+  widgets: [forecast, today, rain, sun, moon],
 });
