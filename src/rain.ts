@@ -9,6 +9,7 @@ import { demoContext } from './context-demo.ts';
 import { CONTEXT } from './context-source.ts';
 import { C, NO_RAIN, RAIN } from './context-words.ts';
 import { fill, L } from './i18n.ts';
+import { drawFitted, inkBelow } from './ink.ts';
 
 type Ctx = RenderContext<any, any>;
 
@@ -63,13 +64,15 @@ function drawBars(g: Graphics, ctx: Ctx, b: Box, r: RainOutlook): void {
   if (!labels) return;
   const font = { size: label, family: theme.fonts.sans, color: c.inkDim };
   const at = (i: number) => r.quarters[i]?.at;
-  const base = b.y + b.h;
   const first = at(0);
-  if (first !== undefined) kit.drawTracked(g, ctx.fmt.time(Math.max(first, ctx.now)), area.x, base, font);
   const mid = at(4);
-  if (mid !== undefined) kit.drawTracked(g, ctx.fmt.time(mid), area.x + area.w / 2, base, { ...font, align: 'center' });
   const last = at(n - 1);
-  if (last !== undefined) kit.drawTracked(g, ctx.fmt.time(last + 15 * 60_000), area.x + area.w, base, { ...font, align: 'right' });
+  const texts = [first !== undefined ? ctx.fmt.time(Math.max(first, ctx.now)) : '', mid !== undefined ? ctx.fmt.time(mid) : '', last !== undefined ? ctx.fmt.time(last + 15 * 60_000) : ''];
+  // On the box's bottom edge: lifted by how far the digits reach under the baseline.
+  const base = b.y + b.h - inkBelow(g, texts.join(''), font);
+  if (texts[0]) drawFitted(g, kit, texts[0], area.x, base, area.w / 3, font);
+  if (texts[1]) kit.drawTracked(g, texts[1], area.x + area.w / 2, base, { ...font, align: 'center' });
+  if (texts[2]) drawFitted(g, kit, texts[2], area.x + area.w, base, area.w / 3, { ...font, align: 'right' });
 }
 
 function render(g: Graphics, ctx: Ctx): void {
@@ -93,9 +96,10 @@ function render(g: Graphics, ctx: Ctx): void {
     const total = big.size * 1.15 + small.size * 1.4;
     const x = align === 'center' ? b.x + b.w / 2 : b.x;
     let y = b.y + Math.max(0, (b.h - total) / 2) + big.size;
-    kit.drawTracked(g, kit.truncate(g, words.what, b.w, big), x, y, { ...big, color, align });
+    const put = (text: string, f: typeof big & { color: string }) => (align === 'left' ? drawFitted(g, kit, text, x, y, b.w, f) : kit.drawTracked(g, kit.truncate(g, text, b.w, f), x, y, { ...f, align }));
+    put(words.what, { ...big, color });
     y += small.size * 1.4;
-    kit.drawTracked(g, kit.truncate(g, words.when, b.w, small), x, y, { ...small, color: c.inkDim, align });
+    put(words.when, { ...small, color: c.inkDim });
   };
   if (box.w < 200 || box.h < 100) return lines(box, Math.round(clamp(box.h * 0.32, 11, 40)));
   const gap = Math.round(clamp(Math.min(box.w, box.h) * 0.05, 6, 24));
@@ -108,7 +112,7 @@ function render(g: Graphics, ctx: Ctx): void {
   }
   // A card: the head, the words, the bars.
   const hf = { size: Math.round(clamp(box.h * 0.075, 10, 24)), family: theme.fonts.sans, color: c.inkDim, smallCaps: true, tracking: 0.6 };
-  kit.drawTracked(g, kit.truncate(g, ctx.t(C.nextTwoHours), box.w, hf), box.x, box.y + hf.size, hf);
+  drawFitted(g, kit, ctx.t(C.nextTwoHours), box.x, box.y + hf.size, box.w, hf);
   const top = box.y + hf.size * 1.6;
   const wordsH = Math.round((box.y + box.h - top) * 0.45);
   lines({ x: box.x, y: top, w: box.w, h: wordsH }, Math.round(clamp(Math.min(wordsH * 0.48, box.w * 0.11), 12, 80)));

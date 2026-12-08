@@ -9,6 +9,7 @@ import { demoContext } from './context-demo.ts';
 import { CONTEXT, NORMALS, type NormalsData } from './context-source.ts';
 import { C, EXTRA, LAYER, UV_BAND, VERDICT, WINTER_SHORT } from './context-words.ts';
 import { fill, L } from './i18n.ts';
+import { drawFitted } from './ink.ts';
 import { percent } from './sky.ts';
 
 type Ctx = RenderContext<any, any>;
@@ -113,7 +114,7 @@ function drawRows(g: Graphics, ctx: Ctx, x: number, y: number, w: number, rows: 
     const font = { size: r.size, family: r.bold ? theme.fonts.sansBold : theme.fonts.sans };
     font.size = Math.max(9, Math.min(r.size, kit.fitSize(g, r.text, w, font, Math.max(9, r.size * 0.75))));
     base += font.size;
-    kit.drawTracked(g, kit.truncate(g, r.text, w, font), x, base, { ...font, color: r.color });
+    drawFitted(g, kit, r.text, x, base, w, { ...font, color: r.color });
     base += font.size * 0.4;
   }
   return base;
@@ -140,7 +141,7 @@ function render(g: Graphics, ctx: Ctx): void {
   if (box.w < 200 || box.h < 110) {
     const big = { size: Math.round(clamp(box.h * 0.48, 12, 64)), family: theme.fonts.sansBold };
     big.size = Math.min(big.size, kit.fitSize(g, high, box.w * 0.45, big, 10));
-    kit.drawTracked(g, high, box.x, box.y + box.h * 0.5 + big.size * 0.36, { ...big, color: toneColor });
+    drawFitted(g, kit, high, box.x, box.y + box.h * 0.5 + big.size * 0.36, box.w, { ...big, color: toneColor });
     const x = box.x + kit.measureTracked(g, high, big) + 8;
     // The comparison as a signed difference ("+3° vs usual"), the garment in its short form.
     const rows = [
@@ -158,9 +159,9 @@ function render(g: Graphics, ctx: Ctx): void {
     const rf = { size: Math.round(size * 0.85), family: theme.fonts.sans, color: f.tomorrow ? c.ink : c.inkDim };
     rf.size = Math.max(9, Math.min(rf.size, kit.fitSize(g, f.head, b.w * 0.7, rf, 9)));
     const right = kit.truncate(g, f.head, b.w * 0.7, rf);
-    if (right) kit.drawTracked(g, right, b.x + b.w, b.y + rf.size, { ...rf, align: 'right' });
+    if (right) drawFitted(g, kit, right, b.x + b.w, b.y + rf.size, b.w * 0.7, { ...rf, align: 'right' });
     const room = b.w - (right ? kit.measureTracked(g, right, rf) + hf.size : 0);
-    if (room > hf.size * 3) kit.drawTracked(g, kit.truncate(g, data.place, room, hf), b.x, b.y + hf.size, hf);
+    if (room > hf.size * 3) drawFitted(g, kit, data.place, b.x, b.y + hf.size, room, hf);
     return b.y + hf.size * 1.6;
   };
   const bandH = clamp(size * 0.6, 6, 16);
@@ -169,7 +170,7 @@ function render(g: Graphics, ctx: Ctx): void {
   /** The comparison: the high big, the verdict and the usual beside it, the band under them. */
   const normalBlock = (b: Box, big: number) => {
     const font = { size: big, family: theme.fonts.sansBold };
-    kit.drawTracked(g, high, b.x, b.y + big, { ...font, color: toneColor });
+    drawFitted(g, kit, high, b.x, b.y + big, b.w, { ...font, color: toneColor });
     const x = b.x + kit.measureTracked(g, high, font) + gap;
     const rows = f.verdict ? [{ text: f.verdict.text, size: Math.round(clamp(big * 0.3, 10, 40)), color: toneColor, bold: true }, { text: f.verdict.usual, size: Math.round(clamp(big * 0.24, 9, 32)), color: c.inkDim }] : [];
     const rh = rows.reduce((s, r) => s + r.size * 1.4, 0);
